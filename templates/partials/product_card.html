@@ -1,0 +1,97 @@
+{% load humanize %}
+<div class="sv-product-card">
+  <a href="{{ product.get_absolute_url }}" class="sv-product-link">
+
+    <!-- Image -->
+    <div class="sv-product-img-wrap">
+      {% if product.main_image %}
+      <img src="{{ product.main_image.image.url }}" alt="{{ product.name }}" loading="lazy" class="sv-product-img">
+      {% else %}
+      <div class="sv-product-img sv-product-img-placeholder">
+        <i class="bi bi-image"></i>
+      </div>
+      {% endif %}
+
+      <!-- Discount badge -->
+      {% if product.discount_percentage > 0 %}
+      <div class="sv-product-discount-badge">{{ product.discount_percentage }}% OFF</div>
+      {% endif %}
+
+      <!-- Top badges -->
+      <div class="sv-product-badges">
+        {% if product.is_new_arrival %}<span class="sv-badge sv-badge-new">NEW</span>{% endif %}
+        {% if product.is_bestseller %}<span class="sv-badge sv-badge-hot">🔥 HOT</span>{% endif %}
+        {% if product.stock == 0 %}<span class="sv-badge sv-badge-oos">Out of Stock</span>{% endif %}
+      </div>
+
+      <!-- Wishlist -->
+      <div class="sv-product-wish">
+        {% if user.is_authenticated %}
+        <form action="{% url 'accounts:wishlist_toggle' product.id %}" method="POST">
+          {% csrf_token %}
+          <button type="submit" class="sv-wish-btn" title="Wishlist">
+            <i class="bi bi-heart{% if product.id in wishlist_ids %}-fill sv-wish-active{% endif %}"></i>
+          </button>
+        </form>
+        {% else %}
+        <a href="/accounts/login/" class="sv-wish-btn"><i class="bi bi-heart"></i></a>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Info -->
+    <div class="sv-product-body">
+      {% if product.category %}
+      <div class="sv-product-cat">{{ product.category.name }}</div>
+      {% endif %}
+      <div class="sv-product-name">{{ product.name }}</div>
+
+      {% if product.average_rating > 0 %}
+      <div class="sv-product-rating">
+        <span class="sv-rating-pill">
+          {{ product.average_rating|floatformat:1 }} <i class="bi bi-star-fill"></i>
+        </span>
+        <span class="sv-rating-count">({{ product.review_count }})</span>
+      </div>
+      {% endif %}
+
+      <div class="sv-product-price-row">
+        <span class="sv-price">₹{{ product.price|floatformat:0|intcomma }}</span>
+        {% if product.compare_price and product.compare_price > product.price %}
+        <span class="sv-price-mrp">₹{{ product.compare_price|floatformat:0|intcomma }}</span>
+        <span class="sv-price-save">Save ₹{{ product.compare_price|add:"-1"|floatformat:0|intcomma }}</span>
+        {% endif %}
+      </div>
+
+      {% if product.stock > 0 and product.stock <= 10 %}
+      <div class="sv-stock-alert"><i class="bi bi-clock me-1"></i>Only {{ product.stock }} left!</div>
+      {% endif %}
+    </div>
+  </a>
+
+  <!-- Action Buttons -->
+  {% if product.stock > 0 %}
+  <div class="sv-product-actions">
+    <form action="{% url 'cart:add' product.id %}" method="POST" class="sv-action-form">
+      {% csrf_token %}
+      <input type="hidden" name="quantity" value="1">
+      <button type="submit" class="sv-cart-btn">
+        <i class="bi bi-cart-plus"></i>
+        <span>Add to Cart</span>
+      </button>
+    </form>
+    <form action="{% url 'cart:buy_now' product.id %}" method="POST" class="sv-action-form">
+      {% csrf_token %}
+      <input type="hidden" name="quantity" value="1">
+      <button type="submit" class="sv-buynow-btn">
+        <i class="bi bi-lightning-fill"></i>
+        <span>Buy Now</span>
+      </button>
+    </form>
+  </div>
+  {% else %}
+  <div class="sv-product-oos-bar">
+    <i class="bi bi-x-circle me-1"></i> Out of Stock
+  </div>
+  {% endif %}
+</div>

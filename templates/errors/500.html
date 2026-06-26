@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Server Error{% endblock %}
+{% block content %}
+<div class="container py-5 text-center" style="min-height:60vh;display:flex;align-items:center;justify-content:center;">
+  <div>
+    <div style="font-size:6rem;font-weight:800;font-family:var(--font-display);color:var(--sv-border);">500</div>
+    <h2 style="font-family:var(--font-display);">Something Went Wrong</h2>
+    <p class="text-muted mb-4">We're working to fix this. Please try again later.</p>
+    <a href="/" class="btn sv-btn-primary px-5 py-3">Go Home</a>
+  </div>
+</div>
+{% endblock %}

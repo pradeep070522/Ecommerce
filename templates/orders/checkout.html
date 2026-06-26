@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Checkout — Shop With Me{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex align-items-center gap-2 mb-4">
+    <a href="/cart/" class="text-muted text-decoration-none" style="font-size:13px;"><i class="bi bi-arrow-left me-1"></i>Back to Cart</a>
+    <span class="text-muted">/</span>
+    <h1 style="font-size:1.3rem;font-weight:700;margin:0;">Checkout</h1>
+  </div>
+
+  <form method="POST" id="checkoutForm">
+    {% csrf_token %}
+
+    <!-- HIDDEN FIELD: selected payment method (updated by JS) -->
+    <input type="hidden" name="payment_method" id="paymentMethodInput" value="cod">
+    <!-- HIDDEN FIELD: selected address (updated by JS) -->
+    <input type="hidden" name="address_id" id="addressIdInput" value="{% if default_address %}{{ default_address.id }}{% else %}new{% endif %}">
+
+    <div class="row g-3">
+      <!-- ── LEFT: Delivery + Payment ── -->
+      <div class="col-lg-7">
+
+        <!-- STEP 1: Delivery Address -->
+        <div class="checkout-step mb-3">
+          <div class="checkout-step-header">
+            <div class="step-number">1</div>
+            <h5 style="margin:0;font-size:1rem;font-weight:700;">Delivery Address</h5>
+          </div>
+
+          {% if addresses %}
+          <div class="row g-2 mb-3" id="addressCards">
+            {% for addr in addresses %}
+            <div class="col-12 col-sm-6">
+              <div class="addr-card {% if addr == default_address %}selected{% endif %}"
+                   onclick="selectAddress('{{ addr.id }}', this)" style="cursor:pointer;">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                  <span class="badge" style="background:var(--fk-bg);color:var(--fk-text-2);border:1px solid var(--fk-border);font-size:10px;">{{ addr.get_address_type_display }}</span>
+                  {% if addr.is_default %}<span class="badge" style="background:#e8f5e9;color:#2e7d32;font-size:10px;">Default</span>{% endif %}
+                </div>
+                <div class="fw-600" style="font-size:13px;">{{ addr.full_name }}</div>
+                <div style="font-size:12px;color:var(--fk-muted);">{{ addr.address_line1 }}{% if addr.address_line2 %}, {{ addr.address_line2 }}{% endif %}</div>
+                <div style="font-size:12px;color:var(--fk-muted);">{{ addr.city }}, {{ addr.state }} — {{ addr.postal_code }}</div>
+                <div style="font-size:12px;color:var(--fk-muted);">📞 {{ addr.phone }}</div>
+              </div>
+            </div>
+            {% endfor %}
+            <div class="col-12 col-sm-6">
+              <div class="addr-card d-flex align-items-center justify-content-center"
+                   style="min-height:90px;border-style:dashed;cursor:pointer;"
+                   onclick="selectAddress('new', this); document.getElementById('newAddrSection').style.display='block';">
+                <div class="text-center">
+                  <i class="bi bi-plus-circle text-accent" style="font-size:1.4rem;"></i>
+                  <div style="font-size:12px;font-weight:500;margin-top:4px;">Add New Address</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- New address form -->
+          <div id="newAddrSection" style="display:none;" class="p-3 rounded" style="background:var(--fk-bg);">
+            <div class="row g-2">
+              <div class="col-md-6">
+                <label class="form-label">Full Name *</label>
+                <input type="text" name="addr-full_name" class="form-control form-control-sm" placeholder="Full Name">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Phone *</label>
+                <input type="text" name="addr-phone" class="form-control form-control-sm" placeholder="Phone">
+              </div>
+              <div class="col-12">
+                <label class="form-label">Address Line 1 *</label>
+                <input type="text" name="addr-address_line1" class="form-control form-control-sm" placeholder="House/Flat No., Street">
+              </div>
+              <div class="col-12">
+                <label class="form-label">Address Line 2</label>
+                <input type="text" name="addr-address_line2" class="form-control form-control-sm" placeholder="Landmark (Optional)">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">City *</label>
+                <input type="text" name="addr-city" class="form-control form-control-sm" placeholder="City">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">State *</label>
+                <input type="text" name="addr-state" class="form-control form-control-sm" placeholder="State">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Pincode *</label>
+                <input type="text" name="addr-postal_code" class="form-control form-control-sm" placeholder="Pincode" maxlength="6" inputmode="numeric">
+              </div>
+            </div>
+          </div>
+
+          {% else %}
+          <!-- No addresses: inline new address form -->
+          <div class="row g-2">
+            <div class="col-md-6">
+              <label class="form-label">Full Name *</label>
+              <input type="text" name="addr-full_name" class="form-control form-control-sm" placeholder="Full Name" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Phone *</label>
+              <input type="text" name="addr-phone" class="form-control form-control-sm" placeholder="Phone" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Address Line 1 *</label>
+              <input type="text" name="addr-address_line1" class="form-control form-control-sm" placeholder="House/Flat No., Street" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Address Line 2</label>
+              <input type="text" name="addr-address_line2" class="form-control form-control-sm" placeholder="Landmark (Optional)">
+            </div>
+            <div class="col-4">
+              <label class="form-label">City *</label>
+              <input type="text" name="addr-city" class="form-control form-control-sm" placeholder="City" required>
+            </div>
+            <div class="col-4">
+              <label class="form-label">State *</label>
+              <input type="text" name="addr-state" class="form-control form-control-sm" placeholder="State" required>
+            </div>
+            <div class="col-4">
+              <label class="form-label">Pincode *</label>
+              <input type="text" name="addr-postal_code" class="form-control form-control-sm" placeholder="Pincode" maxlength="6" inputmode="numeric" required>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- STEP 2: Payment Method -->
+        <div class="checkout-step mb-3">
+          <div class="checkout-step-header">
+            <div class="step-number">2</div>
+            <h5 style="margin:0;font-size:1rem;font-weight:700;">Payment Method</h5>
+          </div>
+
+          <!-- COD Option -->
+          <div class="payment-method-card selected mb-2" id="pm_cod"
+               onclick="selectPayment('cod')" style="cursor:pointer;">
+            <div class="d-flex align-items-center gap-3">
+              <div style="width:40px;height:40px;background:#e8f5e9;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;">
+                💵
+              </div>
+              <div>
+                <div class="fw-600" style="font-size:14px;">Cash on Delivery</div>
+                <div style="font-size:12px;color:var(--fk-muted);">Pay when your order arrives</div>
+              </div>
+              <div class="ms-auto">
+                <div class="pm-check" id="check_cod" style="width:18px;height:18px;border-radius:50%;background:var(--fk-blue);display:flex;align-items:center;justify-content:center;">
+                  <i class="bi bi-check text-white" style="font-size:11px;"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Razorpay Option -->
+          <div class="payment-method-card mb-2" id="pm_razorpay"
+               onclick="selectPayment('razorpay')" style="cursor:pointer;">
+            <div class="d-flex align-items-center gap-3">
+              <div style="width:40px;height:40px;background:#e3f2fd;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;">
+                💳
+              </div>
+              <div>
+                <div class="fw-600" style="font-size:14px;">Online Payment</div>
+                <div style="font-size:12px;color:var(--fk-muted);">Cards, UPI, Net Banking via Razorpay</div>
+              </div>
+              <div class="ms-auto">
+                <div class="pm-check" id="check_razorpay" style="width:18px;height:18px;border-radius:50%;background:var(--fk-border);display:flex;align-items:center;justify-content:center;">
+                  <i class="bi bi-check text-white" style="font-size:11px;"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3: Order Notes -->
+        <div class="checkout-step mb-3">
+          <div class="checkout-step-header">
+            <div class="step-number">3</div>
+            <h5 style="margin:0;font-size:1rem;font-weight:700;">Order Notes <span style="font-weight:400;font-size:0.85rem;color:var(--fk-muted);">(Optional)</span></h5>
+          </div>
+          <textarea name="notes" class="form-control" rows="2"
+                    placeholder="Special delivery instructions..."></textarea>
+        </div>
+      </div>
+
+      <!-- ── RIGHT: Order Summary ── -->
+      <div class="col-lg-5">
+        <div class="order-summary-box">
+          <h5 style="font-weight:700;margin-bottom:16px;font-size:1rem;">Order Summary</h5>
+
+          <!-- Cart items snapshot -->
+          <div style="max-height:220px;overflow-y:auto;margin-bottom:12px;">
+            {% for item in cart.items.all %}
+            <div class="d-flex gap-2 align-items-center mb-2 pb-2 border-bottom">
+              {% if item.product.main_image %}
+              <img src="{{ item.product.main_image.image.url }}"
+                   style="width:44px;height:44px;object-fit:contain;border:1px solid var(--fk-border-2);border-radius:4px;background:white;flex-shrink:0;padding:2px;">
+              {% else %}
+              <div style="width:44px;height:44px;background:var(--fk-bg);border-radius:4px;flex-shrink:0;"></div>
+              {% endif %}
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ item.product.name }}</div>
+                <div style="font-size:11px;color:var(--fk-muted);">Qty: {{ item.quantity }}</div>
+              </div>
+              <div style="font-size:13px;font-weight:600;flex-shrink:0;">₹{{ item.total_price|floatformat:0|intcomma }}</div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <div class="summary-row">
+            <span style="color:var(--fk-muted);">Subtotal</span>
+            <span class="fw-600">₹{{ cart.subtotal|floatformat:0|intcomma }}</span>
+          </div>
+          {% if cart.discount_amount > 0 %}
+          <div class="summary-row" style="color:#2e7d32;">
+            <span>Discount{% if cart.coupon %} ({{ cart.coupon.code }}){% endif %}</span>
+            <span class="fw-600">−₹{{ cart.discount_amount|floatformat:0 }}</span>
+          </div>
+          {% endif %}
+          <div class="summary-row">
+            <span style="color:var(--fk-muted);">Delivery</span>
+            <span class="fw-600">{% if cart.shipping_cost == 0 %}<span style="color:#2e7d32;">FREE</span>{% else %}₹{{ cart.shipping_cost }}{% endif %}</span>
+          </div>
+          <div class="summary-row">
+            <span style="color:var(--fk-muted);">GST (18%)</span>
+            <span class="fw-600">₹{{ cart.tax_amount|floatformat:0 }}</span>
+          </div>
+          <div class="summary-row total-row">
+            <span>Total Amount</span>
+            <span>₹{{ cart.total|floatformat:0|intcomma }}</span>
+          </div>
+
+          {% if cart.shipping_cost > 0 %}
+          <div class="mt-2 p-2 rounded" style="background:#fff8e1;font-size:11px;color:#f57c00;">
+            <i class="bi bi-truck me-1"></i>Add ₹{{ 999|floatformat:0 }} more for free delivery
+          </div>
+          {% endif %}
+
+          <button type="submit" class="btn fk-btn-blue w-100 mt-4 py-3"
+                  style="font-size:15px;font-weight:600;border-radius:4px;"
+                  id="placeOrderBtn">
+            <i class="bi bi-lock-fill me-2"></i>Place Order · ₹{{ cart.total|floatformat:0|intcomma }}
+          </button>
+
+          <p class="text-center mt-2" style="font-size:11px;color:var(--fk-muted);">
+            <i class="bi bi-shield-check me-1 text-success"></i>Secure checkout · 256-bit SSL
+          </p>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+{% block extra_js %}
+<script>
+// ── Address selection ──────────────────────────
+function selectAddress(id, el) {
+  document.getElementById('addressIdInput').value = id;
+  document.querySelectorAll('.addr-card').forEach(c => c.classList.remove('selected'));
+  if (el) el.classList.add('selected');
+  if (id !== 'new') {
+    document.getElementById('newAddrSection') && (document.getElementById('newAddrSection').style.display = 'none');
+  }
+}
+
+// ── Payment method selection ───────────────────
+function selectPayment(method) {
+  document.getElementById('paymentMethodInput').value = method;
+
+  // Reset all
+  ['cod', 'razorpay'].forEach(m => {
+    const card  = document.getElementById('pm_' + m);
+    const check = document.getElementById('check_' + m);
+    if (card)  card.classList.remove('selected');
+    if (check) check.style.background = 'var(--fk-border)';
+  });
+
+  // Activate selected
+  const selectedCard  = document.getElementById('pm_' + method);
+  const selectedCheck = document.getElementById('check_' + method);
+  if (selectedCard)  selectedCard.classList.add('selected');
+  if (selectedCheck) selectedCheck.style.background = 'var(--fk-blue)';
+}
+
+// ── Form submit validation ─────────────────────
+document.getElementById('checkoutForm').addEventListener('submit', function(e) {
+  const addrId = document.getElementById('addressIdInput').value;
+  if (!addrId) {
+    e.preventDefault();
+    alert('Please select a delivery address.');
+    return;
+  }
+
+  // If new address, validate fields
+  if (addrId === 'new') {
+    const required = ['addr-full_name','addr-phone','addr-address_line1','addr-city','addr-state','addr-postal_code'];
+    for (const name of required) {
+      const el = document.querySelector('[name="' + name + '"]');
+      if (el && !el.value.trim()) {
+        e.preventDefault();
+        el.focus();
+        el.style.borderColor = 'var(--fk-red)';
+        alert('Please fill in all address fields.');
+        return;
+      }
+    }
+  }
+
+  const btn = document.getElementById('placeOrderBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Placing Order...';
+});
+
+// Init: set COD as default selected
+selectPayment('cod');
+</script>
+{% endblock %}
+{% endblock %}

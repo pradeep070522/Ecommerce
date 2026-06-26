@@ -1,0 +1,151 @@
+{% extends "dashboard/base.html" %}
+{% block title %}User Guide{% endblock %}
+{% block page_title %}User Guide{% endblock %}
+{% block breadcrumb %}Settings / User Guide{% endblock %}
+{% block content %}
+
+<div class="dash-card mb-4">
+  <div class="p-4 p-md-5" style="background:linear-gradient(135deg,var(--fk-blue),#1a237e);border-radius:8px 8px 0 0;color:white;">
+    <h2 class="fw-700 mb-2" style="font-size:1.4rem;"><i class="bi bi-book me-2"></i>Shop With Me — Admin Guide</h2>
+    <p class="mb-0" style="opacity:.85;font-size:14px;">Everything you need to manage your store, day to day.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- TOC -->
+  <div class="col-lg-3 d-none d-lg-block">
+    <div class="dash-card" style="position:sticky;top:80px;">
+      <div class="dash-card-header"><div class="dash-card-title">Contents</div></div>
+      <div class="p-3">
+        <ul class="list-unstyled mb-0" style="font-size:13px;">
+          <li class="mb-2"><a href="#getting-started" class="text-decoration-none">1. Getting Started</a></li>
+          <li class="mb-2"><a href="#products" class="text-decoration-none">2. Managing Products</a></li>
+          <li class="mb-2"><a href="#categories" class="text-decoration-none">3. Categories &amp; Brands</a></li>
+          <li class="mb-2"><a href="#orders" class="text-decoration-none">4. Processing Orders</a></li>
+          <li class="mb-2"><a href="#inventory" class="text-decoration-none">5. Inventory</a></li>
+          <li class="mb-2"><a href="#staff" class="text-decoration-none">6. Staff Accounts</a></li>
+          <li class="mb-2"><a href="#coupons" class="text-decoration-none">7. Coupons</a></li>
+          <li class="mb-2"><a href="#banners" class="text-decoration-none">8. Offer Banners</a></li>
+          <li class="mb-2"><a href="#reports" class="text-decoration-none">9. Reports &amp; Labels</a></li>
+          <li class="mb-2"><a href="#settings" class="text-decoration-none">10. Site Settings</a></li>
+          <li class="mb-0"><a href="#faq" class="text-decoration-none">11. FAQ</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="col-lg-9">
+
+    <div class="dash-card mb-4" id="getting-started">
+      <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-rocket-takeoff me-2"></i>1. Getting Started</div></div>
+      <div class="p-4" style="font-size:13.5px;line-height:1.8;">
+        <p>Welcome! This dashboard is your control center for the entire store — products, orders, customers, marketing and settings.</p>
+        <ul>
+          <li><strong>Admin accounts</strong> see every section in the sidebar.</li>
+          <li><strong>Staff accounts</strong> only see Orders, Products, Inventory and Reviews — enough to run daily operations without touching sensitive settings.</li>
+          <li>Use the <strong>"Add Product"</strong> button (top right) from any page to quickly add new stock.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="dash-card mb-4" id="products">
+      <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-grid me-2"></i>2. Managing Products</div></div>
+      <div class="p-4" style="font-size:13.5px;line-height:1.8;">
+        <p><strong>Adding a product</strong> (Products → Add Product): every field is required —</p>
+        <ul>
+          <li>Name, Short Description, Full Description</li>
+          <li>Selling Price and Original Price (used to show the discount strike-through)</li>
+          <li>GST Rate and Stock Quantity</li>
+          <li>Category and Brand — create these first under <em>Categories &amp; Brands</em> if they don't exist yet</li>
+          <li>At least one Tag (helps customers find it via search)</li>
+          <li>A Product Image — required for every new product</li>
+        </ul>
+        <p>This is intentional: a fully-filled product listing looks professional and avoids "blank" looking products on the storefront.</p>
+        <p><strong>Editing:</strong> click the pencil icon next to any product in the Products list. Uploading a new image replaces the old one.</p>
+        <p><strong>Archiving:</strong> the trash icon doesn't permanently delete — it sets the product to "Archived" and hides it from the storefront, so you can restore it later if needed.</p>
+      </div>
+    </div>
+
+    <div class="dash-card mb-4" id="categories">
+      <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-tags me-2"></i>3. Categories &amp; Brands</div></div>
+      <div class="p-4" style="font-size:13.5px;line-height:1.8;">
+        <p>Go to <strong>Categories &amp; Brands</strong> in the sidebar. There are two tabs:</p>
+        <ul>
+          <li><strong>Categories</strong> — can be nested (e.g. Electronics → Smartphones). Toggle "Hide" to remove a category from the storefront without deleting it.</li>
+          <li><strong>Brands</strong> — flat list with an optional logo.</li>
+        </ul>
+        <p><strong>Deleting:</strong> a category or brand can only be deleted once no products use it anymore — reassign or remove those products first. This prevents accidentally breaking existing listings.</p>
+      </div>
+    </div>
+
+    <div class="dash-card mb-4" id="orders">
+      <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-bag-check me-2"></i>4. Processing Orders</div></div>
+      <div class="p-4" style="font-size:13.5px;line-height:1.8;">
+        <p>The Orders list shows every order with status and payment badges. Click any order to open the detail page where you can:</p>
+        <ul>
+          <li>Update the order status (Pending → Confirmed → Shipped → Delivered)</li>
+          <li>Add courier name and tracking number</li>
+          <li>View the full delivery address and items</li>
+        </ul>
+        <p>The sidebar badge next to "Orders" shows how many orders are still <strong>Pending</strong> and need attention.</p>
+      </div>
+    </div>
+
+    <div class="dash-card mb-4" id="inventory">
+      <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-boxes me-2"></i>5. Inventory</div></div>
+      <div class="p-4" style="font-size:13.5px;line-height:1.8;">
+        <p>Inventory groups products into <strong>Out of Stock</strong>, <strong>Low Stock</strong> (10 or fewer) and <strong>In Stock</strong>. Update the quantity directly in the table and click Save — no need to open the full product editor for a quick restock.</p>
+      </div>
+    </div>
+
+    <div class="dash-card mb-4" id="staff">
+      <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-person-badge me-2"></i>6. Staff Accounts</div></div>
+      <div class="p-4" style="font-size:13.5px;line-height:1.8;">
+        <p>Only Admins can see this page. Create a staff login with limited access for employees who handle day-to-day orders and stock but shouldn't see sales reports, settings, or customer data.</p>
+        <p>You can deactivate a staff account at any time — their login will stop working immediately.</p>
+      </div>
+    </div>
+
+    <div class="dash-card mb-4" id="coupons">
+      <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-tag me-2"></i>7. Coupons</div></div>
+      <div class="p-4" style="font-size:13.5px;line-height:1.8;">
+        <p>Create percentage, fixed-amount or free-shipping discount codes. Set a minimum order amount and validity period. Customers enter the code at checkout.</p>
+      </div>
+    </div>
+
+    <div class="dash-card mb-4" id="banners">
+      <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-megaphone me-2"></i>8. Offer Banners</div></div>
+      <div class="p-4" style="font-size:13.5px;line-height:1.8;">
+        <p>Add promotional banners shown on the homepage — set a title, image, link, and optional discount badge. Toggle "Live" to control visibility instantly without deleting the banner.</p>
+      </div>
+    </div>
+
+    <div class="dash-card mb-4" id="reports">
+      <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-printer me-2"></i>9. Reports &amp; Print Labels</div></div>
+      <div class="p-4" style="font-size:13.5px;line-height:1.8;">
+        <p><strong>Sales Report</strong> — revenue, order counts and exportable Excel reports by date range.</p>
+        <p><strong>Print Labels</strong> — select multiple orders and print shipping labels in one batch, ready to stick on packages before handing them to the courier.</p>
+      </div>
+    </div>
+
+    <div class="dash-card mb-4" id="settings">
+      <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-gear me-2"></i>10. Site Settings</div></div>
+      <div class="p-4" style="font-size:13.5px;line-height:1.8;">
+        <p>Control the store name, logo, contact details, social links, and footer text — changes here apply across the entire storefront immediately.</p>
+      </div>
+    </div>
+
+    <div class="dash-card" id="faq">
+      <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-question-circle me-2"></i>11. Frequently Asked Questions</div></div>
+      <div class="p-4" style="font-size:13.5px;line-height:1.8;">
+        <p><strong>Why can't I delete a category or brand?</strong><br>Because one or more products still reference it. Reassign those products to a different category/brand first, then delete.</p>
+        <p><strong>Why is the product form rejecting my submission?</strong><br>Every field on the Add Product form is required — name, both prices, stock, GST rate, category, brand, status, at least one tag, and an image. This keeps every listing on the storefront looking complete and professional.</p>
+        <p><strong>I'm a staff account — why don't I see Customers, Settings, or Sales Report?</strong><br>Those sections are restricted to Admin accounts only, to protect sensitive business and customer data.</p>
+        <p class="mb-0"><strong>How do I get help?</strong><br>Contact your store administrator, or refer to the deployment guide included with this project for technical setup questions.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

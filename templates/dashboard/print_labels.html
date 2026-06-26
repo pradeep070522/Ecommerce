@@ -1,0 +1,234 @@
+{% extends "dashboard/base.html" %}
+{% load humanize %}
+{% block title %}Print Delivery Labels{% endblock %}
+{% block page_title %}Print Delivery Labels{% endblock %}
+{% block breadcrumb %}Commerce / Print Labels{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Print layout */
+@media print {
+  .no-print { display: none !important; }
+  .dash-main { margin-left: 0 !important; }
+  .sv-sidebar, .dash-topbar { display: none !important; }
+  .dash-content { padding: 0 !important; }
+  body { background: white; font-family: Arial, sans-serif; }
+  .label-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .label-box { page-break-inside: avoid; border: 2px solid #000; margin: 6px; border-radius: 4px; padding: 14px; }
+  .print-page-title { display: none; }
+}
+@media screen {
+  .label-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .label-box { border: 2px solid #333; border-radius: 8px; padding: 16px; background: white; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+}
+.label-shop-name { font-size: 11px; color: #666; border-bottom: 1px dashed #ccc; padding-bottom: 8px; margin-bottom: 10px; font-weight: 600; letter-spacing: .05em; }
+.label-to { font-size: 11px; color: #888; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 5px; }
+.label-name { font-size: 18px; font-weight: 700; color: #000; margin-bottom: 4px; }
+.label-address { font-size: 13px; color: #333; line-height: 1.7; }
+.label-phone { font-size: 13px; color: #000; font-weight: 600; margin-top: 8px; }
+.label-footer { border-top: 1px dashed #ccc; padding-top: 8px; margin-top: 10px; display: flex; justify-content: space-between; align-items: center; }
+.label-order-no { font-size: 11px; font-weight: 700; color: #555; }
+.label-barcode { font-family: monospace; font-size: 10px; color: #aaa; letter-spacing: 2px; }
+.label-courier { font-size: 11px; background: #f5f5f5; padding: 3px 8px; border-radius: 4px; color: #555; }
+.label-cod-badge { background: #ff6b35; color: white; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+.label-paid-badge { background: #2e7d32; color: white; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Controls - No Print -->
+<div class="no-print">
+  <!-- Filter & Select -->
+  <div class="dash-card p-3 mb-4">
+    <form method="GET" class="row g-2 align-items-end" id="filterForm">
+      <div class="col-md-3">
+        <label class="form-label" style="font-size:11px;">Status Filter</label>
+        <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">All Orders</option>
+          <option value="confirmed" {% if request.GET.status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+          <option value="processing" {% if request.GET.status == 'processing' %}selected{% endif %}>Processing</option>
+          <option value="shipped" {% if request.GET.status == 'shipped' %}selected{% endif %}>Shipped</option>
+          <option value="pending" {% if request.GET.status == 'pending' %}selected{% endif %}>Pending</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label" style="font-size:11px;">From Date</label>
+        <input type="date" name="date_from" class="form-control form-control-sm" value="{{ request.GET.date_from }}">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label" style="font-size:11px;">To Date</label>
+        <input type="date" name="date_to" class="form-control form-control-sm" value="{{ request.GET.date_to }}">
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn fk-btn-blue btn-sm px-3">Filter</button>
+        <a href="{% url 'dashboard:print_labels' %}" class="btn sv-btn-outline-sm ms-1">Clear</a>
+      </div>
+    </form>
+  </div>
+
+  <!-- Select + Actions bar -->
+  <div class="dash-card p-3 mb-4">
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="selectAll" onchange="toggleAll(this)">
+        <label class="form-check-label fw-600" for="selectAll" style="font-size:13px;">
+          Select All (<span id="totalCount">{{ orders|length }}</span> orders)
+        </label>
+      </div>
+      <span id="selectedInfo" class="text-muted" style="font-size:12px;">0 selected</span>
+      <div class="ms-auto d-flex gap-2">
+        <button onclick="printSelected()" class="btn fk-btn-blue btn-sm px-4">
+          <i class="bi bi-printer me-1"></i> Print Selected Labels
+        </button>
+        <button onclick="selectAll_Click()" class="btn sv-btn-outline-sm">
+          <i class="bi bi-check-all me-1"></i> Select All & Print
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Order selection table -->
+  <div class="dash-card mb-4">
+    <div class="dash-card-header">
+      <div class="dash-card-title">Select Orders to Print ({{ orders|length }})</div>
+    </div>
+    <div class="table-responsive">
+      <table class="dash-table">
+        <thead>
+          <tr>
+            <th><input type="checkbox" id="headCheck" onchange="toggleAll(this)"></th>
+            <th>Order #</th><th>Customer</th><th>Address</th>
+            <th>City</th><th>Phone</th><th>Amount</th><th>Payment</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="orderTableBody">
+          {% for order in orders %}
+          <tr id="row-{{ order.order_number }}">
+            <td>
+              <input type="checkbox" class="order-check" value="{{ order.order_number }}"
+                     onchange="updateCount()" data-order="{{ order.order_number }}">
+            </td>
+            <td class="fw-600" style="font-size:12px;">#{{ order.order_number }}</td>
+            <td>
+              <div class="fw-500" style="font-size:12px;">{{ order.shipping_name }}</div>
+              <div style="font-size:10px;color:var(--fk-muted);">{{ order.shipping_email }}</div>
+            </td>
+            <td style="font-size:11px;max-width:180px;">{{ order.shipping_address|truncatechars:50 }}</td>
+            <td style="font-size:12px;">{{ order.shipping_city }}, {{ order.shipping_state }}</td>
+            <td style="font-size:12px;font-weight:600;">{{ order.shipping_phone }}</td>
+            <td style="font-size:12px;font-weight:700;">₹{{ order.total_amount|floatformat:0|intcomma }}</td>
+            <td>
+              {% if order.payment_method == 'cod' %}
+              <span style="background:#ff6b35;color:white;font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;">COD</span>
+              {% else %}
+              <span style="background:#2e7d32;color:white;font-size:9px;font-weight:700;padding:2px 7px;border-radius:4px;">PAID</span>
+              {% endif %}
+            </td>
+            <td><span class="status-badge status-{{ order.status }}" style="font-size:10px;">{{ order.get_status_display }}</span></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="9" class="text-center text-muted py-4" style="font-size:13px;">No orders found</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PRINT LABEL AREA (hidden on screen, shown on print) ══ -->
+<div id="printArea" style="display:none;">
+  <div style="text-align:center;margin-bottom:16px;font-size:14px;font-weight:700;color:#333;" class="print-page-title">
+    Shop With Me — Delivery Labels
+  </div>
+  <div class="label-grid" id="labelGrid">
+    {% for order in orders %}
+    <div class="label-box" id="label-{{ order.order_number }}" style="display:none;">
+      <!-- Shop header -->
+      <div class="label-shop-name">
+        🛍️ SHOP WITH ME &nbsp;|&nbsp; {{ order.created_at|date:"d M Y" }}
+        &nbsp;|&nbsp;
+        {% if order.tracking_number %}📦 {{ order.courier_name }} — {{ order.tracking_number }}{% else %}📦 Pending Dispatch{% endif %}
+      </div>
+      <!-- To address -->
+      <div class="label-to">TO:</div>
+      <div class="label-name">{{ order.shipping_name }}</div>
+      <div class="label-address">
+        {{ order.shipping_address }}<br>
+        {{ order.shipping_city }}, {{ order.shipping_state }} — {{ order.shipping_postal_code }}<br>
+        {{ order.shipping_country }}
+      </div>
+      <div class="label-phone">📞 {{ order.shipping_phone }}</div>
+      <!-- Footer -->
+      <div class="label-footer">
+        <div>
+          <div class="label-order-no">Order: #{{ order.order_number }}</div>
+          <div class="label-barcode">||| {{ order.order_number }} |||</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:13px;font-weight:700;margin-bottom:3px;">₹{{ order.total_amount|floatformat:0|intcomma }}</div>
+          {% if order.payment_method == 'cod' %}
+          <span class="label-cod-badge">💵 COLLECT CASH</span>
+          {% else %}
+          <span class="label-paid-badge">✅ PAID</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateCount() {
+  const checked = document.querySelectorAll('.order-check:checked').length;
+  document.getElementById('selectedInfo').textContent = checked + ' selected';
+  document.getElementById('selectAll').checked = checked === document.querySelectorAll('.order-check').length;
+  document.getElementById('headCheck').checked = checked === document.querySelectorAll('.order-check').length;
+}
+
+function toggleAll(cb) {
+  document.querySelectorAll('.order-check').forEach(c => c.checked = cb.checked);
+  document.getElementById('selectAll').checked = cb.checked;
+  document.getElementById('headCheck').checked = cb.checked;
+  updateCount();
+}
+
+function selectAll_Click() {
+  document.querySelectorAll('.order-check').forEach(c => c.checked = true);
+  updateCount();
+  setTimeout(printSelected, 200);
+}
+
+function printSelected() {
+  const checked = [...document.querySelectorAll('.order-check:checked')].map(c => c.value);
+  if (checked.length === 0) {
+    alert('Please select at least one order to print labels.');
+    return;
+  }
+
+  // Show print area, hide/show labels based on selection
+  const printArea = document.getElementById('printArea');
+  printArea.style.display = 'block';
+
+  // Hide all labels first
+  document.querySelectorAll('.label-box').forEach(lb => lb.style.display = 'none');
+
+  // Show only selected
+  checked.forEach(orderNum => {
+    const label = document.getElementById('label-' + orderNum);
+    if (label) label.style.display = 'block';
+  });
+
+  // Print
+  window.print();
+
+  // After print, reset
+  setTimeout(() => {
+    printArea.style.display = 'none';
+    document.querySelectorAll('.label-box').forEach(lb => lb.style.display = 'none');
+  }, 1000);
+}
+</script>
+{% endblock %}

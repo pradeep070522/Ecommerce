@@ -1,0 +1,181 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Offer Banners{% endblock %}
+{% block page_title %}Offer Banners{% endblock %}
+{% block breadcrumb %}Marketing / Banners{% endblock %}
+{% block content %}
+
+<!-- Create Banner -->
+<div class="dash-card mb-4">
+  <div class="dash-card-header">
+    <div class="dash-card-title"><i class="bi bi-plus-circle me-2"></i>Create New Banner</div>
+  </div>
+  <div class="p-4">
+    <form method="POST" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-500">Banner Title *</label>
+          <input type="text" name="title" class="form-control form-control-sm" placeholder="e.g. 🎉 Big Sale — Up to 70% Off!" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-500">Subtitle</label>
+          <input type="text" name="subtitle" class="form-control form-control-sm" placeholder="Use code SAVE200 for extra 10% off">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-500">Badge Text</label>
+          <input type="text" name="badge_text" class="form-control form-control-sm" placeholder="LIMITED OFFER">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-500">Banner Type</label>
+          <select name="banner_type" class="form-select form-select-sm">
+            {% for val, label in banner_types %}
+            <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label fw-500">Background</label>
+          <input type="color" name="background_color" class="form-control form-control-sm form-control-color w-100" value="#2874f0">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label fw-500">Text Color</label>
+          <input type="color" name="text_color" class="form-control form-control-sm form-control-color w-100" value="#ffffff">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label fw-500">Btn Color</label>
+          <input type="color" name="button_color" class="form-control form-control-sm form-control-color w-100" value="#fb641b">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-500">Button Text</label>
+          <input type="text" name="button_text" class="form-control form-control-sm" value="Shop Now">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-500">Button URL</label>
+          <input type="text" name="button_url" class="form-control form-control-sm" value="/products/">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label fw-500">Sort Order</label>
+          <input type="number" name="order" class="form-control form-control-sm" value="0" min="0">
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-500">Banner Image <span class="text-muted">(Optional — for hero & popup banners)</span></label>
+          <input type="file" name="banner_image" class="form-control form-control-sm" accept="image/*">
+          <div class="form-text">JPG/PNG/WebP — Recommended: 1200×400px for hero, 600×400px for popup</div>
+        </div>
+        <div class="col-12">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="is_active" id="bannerActive" checked>
+            <label class="form-check-label" for="bannerActive" style="font-size:13px;">Active immediately</label>
+          </div>
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn fk-btn-blue px-5">
+            <i class="bi bi-plus-circle me-2"></i>Create Banner
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Banner Type Info -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="p-3 rounded" style="background:#e3f2fd;border:1px solid #bbdefb;">
+      <div class="fw-600" style="font-size:12px;color:#1565c0;">📢 Top Notification Strip</div>
+      <div style="font-size:11px;color:#1565c0;margin-top:4px;">Shown above navbar. Best for discount codes & flash sales.</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="p-3 rounded" style="background:#e8f5e9;border:1px solid #c8e6c9;">
+      <div class="fw-600" style="font-size:12px;color:#2e7d32;">🖼️ Hero Banner</div>
+      <div style="font-size:11px;color:#2e7d32;margin-top:4px;">Full-width homepage banner. Auto-rotates if multiple.</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="p-3 rounded" style="background:#fff8e1;border:1px solid #ffe082;">
+      <div class="fw-600" style="font-size:12px;color:#f57c00;">💬 Popup Banner</div>
+      <div style="font-size:11px;color:#f57c00;margin-top:4px;">Shows after 3 seconds. Once per session only.</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="p-3 rounded" style="background:#f3e5f5;border:1px solid #ce93d8;">
+      <div class="fw-600" style="font-size:12px;color:#6a1b9a;">📌 Sidebar Banner</div>
+      <div style="font-size:11px;color:#6a1b9a;margin-top:4px;">Side promotional banner (coming soon).</div>
+    </div>
+  </div>
+</div>
+
+<!-- Banners List -->
+<div class="dash-card">
+  <div class="dash-card-header">
+    <div class="dash-card-title">All Banners ({{ banners.count }})</div>
+  </div>
+  {% if banners %}
+  <div class="table-responsive">
+    <table class="dash-table">
+      <thead>
+        <tr>
+          <th>Preview</th><th>Title</th><th>Type</th><th>Image</th>
+          <th>Status</th><th>Order</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in banners %}
+        <tr>
+          <td>
+            <div style="background:{{ b.background_color }};color:{{ b.text_color }};padding:5px 10px;border-radius:4px;font-size:11px;font-weight:600;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              {% if b.badge_text %}<span style="background:{{ b.button_color }};color:white;padding:1px 5px;border-radius:2px;font-size:9px;margin-right:4px;">{{ b.badge_text }}</span>{% endif %}
+              {{ b.title|truncatechars:25 }}
+            </div>
+          </td>
+          <td>
+            <div class="fw-500" style="font-size:12px;">{{ b.title|truncatechars:35 }}</div>
+            {% if b.subtitle %}<div style="font-size:10px;color:var(--fk-muted);">{{ b.subtitle|truncatechars:35 }}</div>{% endif %}
+          </td>
+          <td>
+            <span class="badge" style="background:var(--fk-blue-light);color:var(--fk-blue);font-size:10px;">{{ b.get_banner_type_display }}</span>
+          </td>
+          <td>
+            {% if b.image %}
+            <img src="{{ b.image.url }}" style="width:50px;height:32px;object-fit:cover;border-radius:3px;border:1px solid var(--fk-border);">
+            {% else %}
+            <span style="font-size:10px;color:var(--fk-muted);">Text only</span>
+            {% endif %}
+          </td>
+          <td>
+            <form method="POST" class="d-inline">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="toggle">
+              <input type="hidden" name="banner_id" value="{{ b.id }}">
+              <button type="submit" class="btn btn-sm"
+                      style="font-size:10px;padding:2px 8px;border-radius:20px;{% if b.is_live %}background:#e8f5e9;color:#2e7d32;border:1px solid #c8e6c9;{% else %}background:#ffebee;color:#c62828;border:1px solid #ffcdd2;{% endif %}">
+                {% if b.is_live %}<i class="bi bi-eye me-1"></i>Live{% else %}<i class="bi bi-eye-slash me-1"></i>Off{% endif %}
+              </button>
+            </form>
+          </td>
+          <td style="font-size:12px;">{{ b.order }}</td>
+          <td>
+            <form method="POST" class="d-inline" onsubmit="return confirm('Delete this banner?')">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="banner_id" value="{{ b.id }}">
+              <button type="submit" class="btn btn-sm" style="font-size:10px;padding:2px 8px;border-radius:4px;background:#ffebee;color:#c62828;border:1px solid #ffcdd2;">
+                <i class="bi bi-trash"></i> Delete
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center py-5 text-muted">
+    <i class="bi bi-megaphone" style="font-size:3rem;opacity:.3;"></i>
+    <p class="mt-2 mb-0" style="font-size:13px;">No banners yet. Create one above!</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

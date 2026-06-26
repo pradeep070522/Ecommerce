@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Order Placed! 🎉{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width:600px;">
+  <div class="text-center mb-4">
+    <!-- Animated checkmark -->
+    <div style="width:80px;height:80px;background:linear-gradient(135deg,#43e97b,#38f9d7);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;box-shadow:0 8px 32px rgba(67,233,123,.35);animation:popIn .5s ease;">
+      <i class="bi bi-check-lg" style="font-size:2.2rem;color:white;font-weight:700;"></i>
+    </div>
+    <h1 style="font-size:1.5rem;font-weight:700;color:#212121;margin-bottom:6px;">Order Placed Successfully! 🎉</h1>
+    <p style="color:#878787;font-size:14px;">Thank you for shopping with <strong>Shop With Me</strong></p>
+  </div>
+
+  <!-- Order Card -->
+  <div class="sv-card p-4 mb-3">
+    <div class="d-flex justify-content-between align-items-start mb-3">
+      <div>
+        <div style="font-size:11px;color:#878787;margin-bottom:2px;">ORDER NUMBER</div>
+        <div style="font-size:1.1rem;font-weight:700;color:var(--blue);">#{{ order.order_number }}</div>
+      </div>
+      <span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-sm-6">
+        <div style="font-size:11px;color:#878787;margin-bottom:2px;">DELIVERING TO</div>
+        <div class="fw-600" style="font-size:13px;">{{ order.shipping_name }}</div>
+        <div style="font-size:12px;color:#424242;line-height:1.6;">
+          {{ order.shipping_address }}<br>
+          {{ order.shipping_city }}, {{ order.shipping_state }} {{ order.shipping_postal_code }}<br>
+          📞 {{ order.shipping_phone }}
+        </div>
+      </div>
+      <div class="col-sm-6">
+        <div style="font-size:11px;color:#878787;margin-bottom:2px;">PAYMENT</div>
+        <div class="fw-600" style="font-size:13px;">{{ order.get_payment_method_display }}</div>
+        <div style="font-size:12px;color:#424242;">
+          Status: <span class="status-badge status-{{ order.payment_status }}" style="font-size:10px;">{{ order.get_payment_status_display }}</span>
+        </div>
+        <div style="font-size:18px;font-weight:700;color:#212121;margin-top:8px;">
+          ₹{{ order.total_amount|floatformat:0|intcomma }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Items Summary -->
+    <div style="border-top:1px solid #f0f0f0;margin-top:16px;padding-top:16px;">
+      {% for item in order.items.all %}
+      <div class="d-flex justify-content-between align-items-center {% if not forloop.last %}mb-2{% endif %}">
+        <div style="font-size:12px;flex:1;min-width:0;">
+          <span style="font-weight:500;">{{ item.product_name|truncatechars:40 }}</span>
+          <span style="color:#878787;"> × {{ item.quantity }}</span>
+        </div>
+        <div style="font-size:12px;font-weight:700;flex-shrink:0;margin-left:12px;">
+          ₹{{ item.total_price|floatformat:0|intcomma }}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- COD Notice -->
+    {% if order.payment_method == 'cod' %}
+    <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:6px;padding:10px 14px;margin-top:16px;">
+      <div style="font-size:12px;color:#f57c00;font-weight:600;">
+        <i class="bi bi-cash-coin me-2"></i>Cash on Delivery — Please keep ₹{{ order.total_amount|floatformat:0|intcomma }} ready at the time of delivery.
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- What's Next -->
+  <div class="sv-card p-4 mb-4">
+    <h6 class="fw-700 mb-3" style="font-size:13px;">What happens next?</h6>
+    <div class="d-flex flex-column gap-3">
+      <div class="d-flex gap-3 align-items-start">
+        <div style="width:28px;height:28px;border-radius:50%;background:#e3f2fd;color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">1</div>
+        <div>
+          <div class="fw-600" style="font-size:12px;">Order Confirmed</div>
+          <div style="font-size:11px;color:#878787;">We've received your order and are preparing it</div>
+        </div>
+      </div>
+      <div class="d-flex gap-3 align-items-start">
+        <div style="width:28px;height:28px;border-radius:50%;background:#f3e5f5;color:#6a1b9a;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">2</div>
+        <div>
+          <div class="fw-600" style="font-size:12px;">Packed & Shipped</div>
+          <div style="font-size:11px;color:#878787;">Your order will be packed and dispatched within 24-48 hours</div>
+        </div>
+      </div>
+      <div class="d-flex gap-3 align-items-start">
+        <div style="width:28px;height:28px;border-radius:50%;background:#e8f5e9;color:#2e7d32;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">3</div>
+        <div>
+          <div class="fw-600" style="font-size:12px;">Delivered</div>
+          <div style="font-size:11px;color:#878787;">Estimated delivery in 3-7 business days</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="d-flex gap-3 justify-content-center flex-wrap">
+    <a href="/orders/{{ order.order_number }}/" class="btn fk-btn-blue px-4">
+      <i class="bi bi-box me-2"></i>Track Order
+    </a>
+    <a href="/orders/{{ order.order_number }}/invoice/pdf/" class="btn sv-btn-outline px-4">
+      <i class="bi bi-download me-2"></i>Download Invoice
+    </a>
+    <a href="/products/" class="btn sv-btn-outline-sm px-4">
+      <i class="bi bi-arrow-left me-2"></i>Continue Shopping
+    </a>
+  </div>
+</div>
+
+<style>
+@keyframes popIn {
+  0%   { transform: scale(0); opacity: 0; }
+  60%  { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+</style>
+{% endblock %}

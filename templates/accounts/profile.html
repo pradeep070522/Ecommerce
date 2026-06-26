@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="row g-4">
+    <!-- Sidebar Nav -->
+    <div class="col-lg-3">
+      <div class="sv-card p-3">
+        <div class="text-center p-3 mb-2">
+          {% if profile.avatar %}
+          <img src="{{ profile.avatar.url }}" class="rounded-circle mb-3" style="width:80px;height:80px;object-fit:cover;">
+          {% else %}
+          <div class="mx-auto mb-3 d-flex align-items-center justify-content-center" style="width:80px;height:80px;background:var(--sv-accent);border-radius:50%;font-size:1.8rem;color:white;font-weight:700;font-family:var(--font-display);">
+            {{ user.first_name|first|upper }}
+          </div>
+          {% endif %}
+          <div class="fw-700" style="font-family:var(--font-display);">{{ user.get_full_name }}</div>
+          <div class="text-muted small">{{ user.email }}</div>
+          {% if user.is_verified %}
+          <span class="badge mt-1" style="background:rgba(16,185,129,0.1);color:#059669;font-size:0.7rem;">✓ Verified</span>
+          {% endif %}
+        </div>
+        <nav class="profile-nav">
+          <a href="{% url 'accounts:profile' %}" class="nav-link active">
+            <i class="bi bi-person"></i> My Profile
+          </a>
+          <a href="{% url 'orders:list' %}" class="nav-link">
+            <i class="bi bi-box"></i> My Orders
+          </a>
+          <a href="{% url 'accounts:wishlist' %}" class="nav-link">
+            <i class="bi bi-heart"></i> Wishlist
+          </a>
+          <a href="{% url 'accounts:addresses' %}" class="nav-link">
+            <i class="bi bi-geo-alt"></i> Addresses
+          </a>
+          <a href="{% url 'accounts:profile_update' %}" class="nav-link">
+            <i class="bi bi-pencil"></i> Edit Profile
+          </a>
+          <a href="{% url 'accounts:change_password' %}" class="nav-link">
+            <i class="bi bi-lock"></i> Change Password
+          </a>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="col-lg-9">
+      <!-- Stats Row -->
+      <div class="row g-3 mb-4">
+        <div class="col-4">
+          <div class="sv-card p-3 text-center">
+            <div style="font-family:var(--font-display);font-size:1.8rem;font-weight:800;color:var(--sv-accent);">
+              {{ user.orders.count }}
+            </div>
+            <div class="text-muted small">Total Orders</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="sv-card p-3 text-center">
+            <div style="font-family:var(--font-display);font-size:1.8rem;font-weight:800;color:var(--sv-accent);">
+              {{ user.orders.filter.count|default:"0" }}
+            </div>
+            <div class="text-muted small">Delivered</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="sv-card p-3 text-center">
+            <div style="font-family:var(--font-display);font-size:1.8rem;font-weight:800;color:var(--sv-accent);">
+              {{ wishlist_count }}
+            </div>
+            <div class="text-muted small">Wishlist</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Profile Info -->
+      <div class="sv-card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h5 style="font-family:var(--font-display);margin:0;">Personal Information</h5>
+          <a href="{% url 'accounts:profile_update' %}" class="btn sv-btn-outline-sm">
+            <i class="bi bi-pencil me-1"></i> Edit
+          </a>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="text-muted small mb-1">First Name</div>
+            <div class="fw-500">{{ user.first_name|default:"—" }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="text-muted small mb-1">Last Name</div>
+            <div class="fw-500">{{ user.last_name|default:"—" }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="text-muted small mb-1">Email</div>
+            <div class="fw-500">{{ user.email }}</div>
+          </div>
+          <div class="col-md-6">
+            <div class="text-muted small mb-1">Phone</div>
+            <div class="fw-500">{{ user.phone|default:"—" }}</div>
+          </div>
+          {% if profile.date_of_birth %}
+          <div class="col-md-6">
+            <div class="text-muted small mb-1">Date of Birth</div>
+            <div class="fw-500">{{ profile.date_of_birth|date:"d M Y" }}</div>
+          </div>
+          {% endif %}
+          <div class="col-md-6">
+            <div class="text-muted small mb-1">Member Since</div>
+            <div class="fw-500">{{ user.date_joined|date:"d M Y" }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Orders -->
+      <div class="sv-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h5 style="font-family:var(--font-display);margin:0;">Recent Orders</h5>
+          <a href="{% url 'orders:list' %}" class="text-accent small">View All</a>
+        </div>
+        {% if recent_orders %}
+        <div class="table-responsive">
+          <table class="dash-table w-100">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Date</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for order in recent_orders %}
+              <tr>
+                <td class="fw-600">#{{ order.order_number }}</td>
+                <td class="text-muted">{{ order.created_at|date:"d M Y" }}</td>
+                <td class="fw-600">₹{{ order.total_amount|floatformat:0|intcomma }}</td>
+                <td>
+                  <span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span>
+                </td>
+                <td>
+                  <a href="{% url 'orders:detail' order.order_number %}" class="text-accent small">View</a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state py-4">
+          <i class="bi bi-box empty-state-icon"></i>
+          <p class="text-muted">No orders yet.</p>
+          <a href="{% url 'products:list' %}" class="btn sv-btn-primary mt-2">Start Shopping</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

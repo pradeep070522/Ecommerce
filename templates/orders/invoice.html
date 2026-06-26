@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Invoice #{{ order.order_number }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4 d-print-none">
+    <a href="{% url 'orders:detail' order.order_number %}" class="btn sv-btn-outline-sm">
+      <i class="bi bi-arrow-left me-1"></i>Back
+    </a>
+    <div class="d-flex gap-2">
+      <a href="{% url 'orders:invoice_pdf' order.order_number %}" class="btn sv-btn-outline-sm">
+        <i class="bi bi-download me-1"></i>Download PDF
+      </a>
+      <button onclick="window.print()" class="btn sv-btn-primary">
+        <i class="bi bi-printer me-1"></i>Print
+      </button>
+    </div>
+  </div>
+
+  <!-- Invoice -->
+  <div class="sv-card p-5" id="invoicePrint" style="max-width:750px;margin:0 auto;">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-start mb-5">
+      <div>
+        <div class="sv-brand fs-3 mb-1">
+          <span class="brand-icon"><i class="bi bi-bag-heart-fill"></i></span> ShopVerse
+        </div>
+        <div class="text-muted small">Your Premium Shopping Destination</div>
+      </div>
+      <div class="text-end">
+        <h2 style="font-family:var(--font-display);font-size:2rem;font-weight:800;color:var(--sv-accent);">INVOICE</h2>
+        <div class="fw-600">#{{ order.order_number }}</div>
+        <div class="text-muted small">{{ order.created_at|date:"d F Y" }}</div>
+        <div class="mt-2">
+          <span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Addresses -->
+    <div class="row g-4 mb-5">
+      <div class="col-6">
+        <div class="text-uppercase small fw-700 text-muted mb-2 letter-spacing">From</div>
+        <div class="fw-700">ShopVerse</div>
+        <div class="text-muted small">123 Commerce Street</div>
+        <div class="text-muted small">Chennai, Tamil Nadu 600001</div>
+        <div class="text-muted small">India</div>
+        <div class="text-muted small">GSTIN: 33AAAAA0000A1Z5</div>
+      </div>
+      <div class="col-6">
+        <div class="text-uppercase small fw-700 text-muted mb-2">Bill To</div>
+        <div class="fw-700">{{ order.shipping_name }}</div>
+        <div class="text-muted small">{{ order.shipping_address }}</div>
+        {% if order.shipping_address_line2 %}<div class="text-muted small">{{ order.shipping_address_line2 }}</div>{% endif %}
+        <div class="text-muted small">{{ order.shipping_city }}, {{ order.shipping_state }} {{ order.shipping_postal_code }}</div>
+        <div class="text-muted small">{{ order.shipping_country }}</div>
+        <div class="text-muted small mt-1">📞 {{ order.shipping_phone }}</div>
+        <div class="text-muted small">✉️ {{ order.shipping_email }}</div>
+      </div>
+    </div>
+
+    <!-- Items Table -->
+    <table style="width:100%;border-collapse:collapse;margin-bottom:32px;">
+      <thead>
+        <tr style="background:var(--sv-primary);color:white;">
+          <th style="padding:12px 16px;text-align:left;font-size:0.78rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;border-radius:8px 0 0 0;">#</th>
+          <th style="padding:12px 16px;text-align:left;font-size:0.78rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">Product</th>
+          <th style="padding:12px 16px;text-align:center;font-size:0.78rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">Qty</th>
+          <th style="padding:12px 16px;text-align:right;font-size:0.78rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">Unit Price</th>
+          <th style="padding:12px 16px;text-align:right;font-size:0.78rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;border-radius:0 8px 0 0;">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in order.items.all %}
+        <tr style="border-bottom:1px solid var(--sv-border);">
+          <td style="padding:14px 16px;font-size:0.875rem;color:var(--sv-text-muted);">{{ forloop.counter }}</td>
+          <td style="padding:14px 16px;">
+            <div style="font-weight:600;font-size:0.9rem;">{{ item.product_name }}</div>
+            {% if item.variant_name %}<div style="font-size:0.78rem;color:var(--sv-text-muted);">{{ item.variant_name }}</div>{% endif %}
+            <div style="font-size:0.75rem;color:var(--sv-text-muted);">SKU: {{ item.product_sku }}</div>
+          </td>
+          <td style="padding:14px 16px;text-align:center;font-weight:600;">{{ item.quantity }}</td>
+          <td style="padding:14px 16px;text-align:right;">₹{{ item.unit_price|floatformat:2|intcomma }}</td>
+          <td style="padding:14px 16px;text-align:right;font-weight:700;">₹{{ item.total_price|floatformat:2|intcomma }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <!-- Totals -->
+    <div class="row justify-content-end">
+      <div class="col-md-5">
+        <table style="width:100%;">
+          <tr>
+            <td style="padding:6px 0;color:var(--sv-text-muted);font-size:0.875rem;">Subtotal</td>
+            <td style="padding:6px 0;text-align:right;font-weight:600;">₹{{ order.subtotal|floatformat:2|intcomma }}</td>
+          </tr>
+          {% if order.discount_amount > 0 %}
+          <tr>
+            <td style="padding:6px 0;color:#059669;font-size:0.875rem;">Discount{% if order.coupon_code %} ({{ order.coupon_code }}){% endif %}</td>
+            <td style="padding:6px 0;text-align:right;font-weight:600;color:#059669;">−₹{{ order.discount_amount|floatformat:2 }}</td>
+          </tr>
+          {% endif %}
+          <tr>
+            <td style="padding:6px 0;color:var(--sv-text-muted);font-size:0.875rem;">Shipping</td>
+            <td style="padding:6px 0;text-align:right;font-weight:600;">{% if order.shipping_amount == 0 %}FREE{% else %}₹{{ order.shipping_amount|floatformat:2 }}{% endif %}</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 0;color:var(--sv-text-muted);font-size:0.875rem;">GST (18%)</td>
+            <td style="padding:6px 0;text-align:right;font-weight:600;">₹{{ order.tax_amount|floatformat:2 }}</td>
+          </tr>
+          <tr style="border-top:2px solid var(--sv-primary);">
+            <td style="padding:14px 0 6px;font-weight:800;font-family:var(--font-display);font-size:1.05rem;">TOTAL</td>
+            <td style="padding:14px 0 6px;text-align:right;font-weight:800;font-family:var(--font-display);font-size:1.2rem;color:var(--sv-accent);">₹{{ order.total_amount|floatformat:2|intcomma }}</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Payment Info -->
+    <div class="mt-4 p-3 rounded-xl" style="background:var(--sv-surface-2);">
+      <div class="row g-2" style="font-size:0.875rem;">
+        <div class="col-4">
+          <span class="text-muted">Payment Method:</span>
+          <span class="fw-600 ms-1">{{ order.get_payment_method_display }}</span>
+        </div>
+        <div class="col-4">
+          <span class="text-muted">Payment Status:</span>
+          <span class="fw-600 ms-1">{{ order.get_payment_status_display }}</span>
+        </div>
+        {% if order.razorpay_payment_id %}
+        <div class="col-12">
+          <span class="text-muted">Payment ID:</span>
+          <span class="ms-1" style="font-size:0.8rem;">{{ order.razorpay_payment_id }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Footer Note -->
+    <div class="mt-5 pt-4 border-top text-center text-muted" style="font-size:0.8rem;">
+      <p class="mb-1">Thank you for shopping with ShopVerse! 🎉</p>
+      <p class="mb-0">For support: support@shopverse.com | Returns within 7 days of delivery.</p>
+    </div>
+  </div>
+</div>
+
+<style>
+@media print {
+  .d-print-none { display: none !important; }
+  .sv-navbar, .sv-footer, .announcement-bar { display: none !important; }
+  .sv-main { padding: 0; }
+  body { background: white; }
+  #invoicePrint { box-shadow: none; border: none; }
+}
+</style>
+{% endblock %}

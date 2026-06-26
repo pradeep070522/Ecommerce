@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}{{ product.name }}{% endblock %}
+{% block meta_description %}{{ product.short_description|default:product.description|truncatewords:20 }}{% endblock %}
+
+{% block content %}
+<div class="container py-3 py-md-4">
+  <!-- Breadcrumb -->
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb" style="font-size:12px;">
+      <li class="breadcrumb-item"><a href="{% url 'products:home' %}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'products:list' %}">Products</a></li>
+      {% if product.category %}
+      <li class="breadcrumb-item"><a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a></li>
+      {% endif %}
+      <li class="breadcrumb-item active text-muted" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ product.name }}</li>
+    </ol>
+  </nav>
+
+  <div class="pdp-card">
+    <div class="row g-0">
+      <!-- IMAGES -->
+      <div class="col-lg-5 pdp-gallery-col">
+        <div class="pdp-gallery-sticky">
+          <div class="pdp-main-img-wrap" id="pdpMainMediaWrap">
+            {% if product.main_image %}
+            <img id="mainProductImg" src="{{ product.main_image.image.url }}" alt="{{ product.name }}" class="pdp-main-img">
+            {% else %}
+            <div class="pdp-main-img pdp-img-placeholder">
+              <i class="bi bi-image"></i>
+            </div>
+            {% endif %}
+            {% if product.video %}
+            <video id="mainProductVideo" class="pdp-main-img" controls style="display:none;background:#000;">
+              <source src="{{ product.video.url }}">
+            </video>
+            {% endif %}
+            {% if product.discount_percentage > 0 %}
+            <div class="pdp-discount-ribbon">{{ product.discount_percentage }}% OFF</div>
+            {% endif %}
+          </div>
+
+          {% if product.images.count > 1 or product.video %}
+          <div class="pdp-thumb-row">
+            {% for img in product.images.all %}
+            <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:product.name }}"
+                 class="pdp-thumb {% if img.is_primary %}active{% endif %}"
+                 data-type="image" data-full="{{ img.image.url }}" loading="lazy">
+            {% endfor %}
+            {% if product.video %}
+            <div class="pdp-thumb pdp-thumb-video" data-type="video" title="Watch video">
+              <i class="bi bi-play-circle-fill"></i>
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- INFO -->
+      <div class="col-lg-7 pdp-info-col">
+        {% if product.category %}
+        <a href="{{ product.category.get_absolute_url }}" class="pdp-category-link">{{ product.category.name }}</a>
+        {% endif %}
+        <h1 class="pdp-title">{{ product.name }}</h1>
+
+        {% if product.review_count > 0 %}
+        <div class="pdp-rating-row">
+          <span class="sv-rating-pill">
+            {{ product.average_rating|floatformat:1 }} <i class="bi bi-star-fill"></i>
+          </span>
+          <span class="pdp-rating-text">{{ product.review_count }} review{{ product.review_count|pluralize }}</span>
+          <button type="button" class="pdp-rating-link" id="readReviewsBtn">Read reviews</button>
+        </div>
+        {% endif %}
+
+        <!-- Price -->
+        <div class="pdp-price-row">
+          <span class="pdp-price">₹{{ product.price|floatformat:0|intcomma }}</span>
+          {% if product.is_on_sale %}
+          <span class="pdp-price-mrp">₹{{ product.compare_price|floatformat:0|intcomma }}</span>
+          <span class="pdp-price-off">{{ product.discount_percentage }}% OFF</span>
+          {% endif %}
+        </div>
+
+        <!-- Stock -->
+        <div class="pdp-stock-row">
+          {% if product.is_in_stock %}
+            {% if product.is_low_stock %}
+            <span class="pdp-stock pdp-stock-low"><i class="bi bi-exclamation-triangle-fill me-1"></i>Only {{ product.stock }} left in stock — order soon!</span>
+            {% else %}
+            <span class="pdp-stock pdp-stock-ok"><i class="bi bi-check-circle-fill me-1"></i>In Stock</span>
+            {% endif %}
+          {% else %}
+          <span class="pdp-stock pdp-stock-out"><i class="bi bi-x-circle-fill me-1"></i>Out of Stock</span>
+          {% endif %}
+        </div>
+
+        {% if product.short_description %}
+        <p class="pdp-short-desc">{{ product.short_description }}</p>
+        {% endif %}
+
+        <!-- ADD TO CART / BUY NOW — real form POSTs -->
+        {% if product.is_in_stock %}
+        <div class="pdp-buy-box">
+          <div class="pdp-qty-row">
+            <span class="pdp-qty-label">Quantity</span>
+            <div class="qty-control" id="pdpQtyControl">
+              <button class="qty-btn" type="button" onclick="pdpChangeQty(-1)">−</button>
+              <input class="qty-input" type="text" value="1" id="pdpQtyDisplay" readonly>
+              <button class="qty-btn" type="button" onclick="pdpChangeQty(1)">+</button>
+            </div>
+          </div>
+
+          <div class="pdp-action-row">
+            <form action="{% url 'cart:add' product.id %}" method="POST" class="pdp-action-form">
+              {% csrf_token %}
+              <input type="hidden" name="quantity" id="qtyInputCart" value="1">
+              <button type="submit" class="pdp-cart-btn">
+                <i class="bi bi-cart-plus"></i> Add to Cart
+              </button>
+            </form>
+            <form action="{% url 'cart:buy_now' product.id %}" method="POST" class="pdp-action-form">
+              {% csrf_token %}
+              <input type="hidden" name="quantity" id="qtyInputBuy" value="1">
+              <button type="submit" class="pdp-buynow-btn">
+                <i class="bi bi-lightning-fill"></i> Buy Now
+              </button>
+            </form>
+            {% if user.is_authenticated %}
+            <button type="button" class="pdp-wish-btn" id="pdpWishBtn"
+                    onclick="document.getElementById('wishForm').submit()" title="Add to Wishlist">
+              <i class="bi bi-heart{% if in_wishlist %}-fill text-danger{% endif %}"></i>
+            </button>
+            <form action="{% url 'accounts:wishlist_toggle' product.id %}" method="POST" id="wishForm" class="d-none">
+              {% csrf_token %}
+            </form>
+            {% else %}
+            <a href="/accounts/login/?next={{ request.path }}" class="pdp-wish-btn" title="Login to add to wishlist">
+              <i class="bi bi-heart"></i>
+            </a>
+            {% endif %}
+          </div>
+        </div>
+        {% else %}
+        <div class="pdp-buy-box">
+          <button class="pdp-buynow-btn w-100" style="background:#9e9e9e;cursor:not-allowed;" disabled>
+            <i class="bi bi-x-circle"></i> Out of Stock
+          </button>
+        </div>
+        {% endif %}
+
+        <!-- Trust badges -->
+        <div class="pdp-trust-row">
+          <div class="pdp-trust-item">
+            <i class="bi bi-truck"></i>
+            <span>Free shipping above ₹999</span>
+          </div>
+          <div class="pdp-trust-item">
+            <i class="bi bi-arrow-counterclockwise"></i>
+            <span>7-day easy return</span>
+          </div>
+          <div class="pdp-trust-item">
+            <i class="bi bi-shield-check"></i>
+            <span>Genuine products</span>
+          </div>
+        </div>
+
+        <!-- Meta -->
+        <div class="pdp-meta">
+          <div><strong>SKU:</strong> {{ product.sku }}</div>
+          {% if product.tag_list %}
+          <div class="mt-2"><strong>Tags:</strong>
+            {% for tag in product.tag_list %}
+            <a href="{% url 'products:search' %}?q={{ tag }}" class="pdp-tag">{{ tag }}</a>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs: Description / Reviews -->
+  <div class="mt-4">
+    <ul class="nav nav-tabs sv-pdp-tabs mb-3" id="productTabs">
+      <li class="nav-item">
+        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#descriptionTab">Description</button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#reviewsTabPane" id="reviewsTabBtn">
+          Reviews <span class="badge bg-secondary ms-1" style="font-size:10px;">{{ product.review_count }}</span>
+        </button>
+      </li>
+    </ul>
+
+    <div class="tab-content">
+      <div class="tab-pane fade show active" id="descriptionTab">
+        <div class="sv-card p-3 p-md-4">
+          <div style="line-height:1.85;font-size:14px;color:var(--text2);">{{ product.description|linebreaks }}</div>
+        </div>
+      </div>
+
+      <div class="tab-pane fade" id="reviewsTabPane">
+        <div class="sv-card p-3 p-md-4">
+          {% if reviews %}
+          <div class="row g-4 mb-4">
+            <div class="col-md-4 text-center">
+              <div style="font-size:3rem;font-weight:800;color:var(--blue);">{{ product.average_rating }}</div>
+              <div class="stars" style="font-size:1.3rem;color:#f59e0b;">
+                {% for i in "12345" %}{% if forloop.counter <= product.average_rating %}★{% else %}☆{% endif %}{% endfor %}
+              </div>
+              <div class="text-muted mt-1" style="font-size:13px;">{{ product.review_count }} review{{ product.review_count|pluralize }}</div>
+            </div>
+            <div class="col-md-8">
+              {% for r in rating_distribution reversed %}
+              <div class="rating-bar-row">
+                <span style="font-size:12px;width:16px;">{{ r.rating }}</span>
+                <i class="bi bi-star-fill" style="color:#f59e0b;font-size:11px;"></i>
+                <div class="rating-bar flex-grow-1"><div class="rating-bar-fill" style="width:{% widthratio r.count product.review_count 100 %}%;"></div></div>
+                <span style="font-size:12px;width:24px;text-align:right;">{{ r.count }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          {% for review in reviews %}
+          <div class="border-top pt-3 mb-3">
+            <div class="d-flex justify-content-between align-items-start mb-1">
+              <div>
+                <div class="fw-600" style="font-size:13px;">{{ review.user.get_full_name }}</div>
+                {% if review.is_verified_purchase %}
+                <span class="badge" style="background:#e8f5e9;color:#2e7d32;font-size:10px;">✓ Verified Purchase</span>
+                {% endif %}
+              </div>
+              <div class="stars" style="color:#f59e0b;font-size:13px;">
+                {% for i in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}
+              </div>
+            </div>
+            <div class="fw-600 mb-1" style="font-size:13px;">{{ review.title }}</div>
+            <p class="text-muted mb-1" style="font-size:13px;">{{ review.body }}</p>
+            <small class="text-muted" style="font-size:11px;">{{ review.created_at|date:"d M Y" }}</small>
+          </div>
+          {% endfor %}
+          {% else %}
+          <div class="text-center py-4">
+            <i class="bi bi-chat-square-text" style="font-size:2.5rem;color:#e0e0e0;"></i>
+            <p class="text-muted mt-2" style="font-size:13px;">No reviews yet. Be the first to review!</p>
+          </div>
+          {% endif %}
+
+          {% if user.is_authenticated and not user_review %}
+          <div class="border-top pt-3 mt-3">
+            <h6 class="fw-700 mb-3" style="font-size:14px;">Write a Review</h6>
+            <form method="POST" action="{% url 'products:add_review' product.id %}">
+              {% csrf_token %}
+              <div class="mb-3">
+                <label class="form-label">Your Rating</label>
+                <div class="star-rating">
+                  {% for i in "54321" %}
+                  <input type="radio" name="rating" id="star{{ i }}" value="{{ i }}" {% if forloop.first %}required{% endif %}>
+                  <label for="star{{ i }}">★</label>
+                  {% endfor %}
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Review Title</label>
+                <input type="text" name="title" class="form-control" placeholder="Summary of your review" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Your Review</label>
+                <textarea name="body" class="form-control" rows="4" placeholder="Tell others what you think..." required></textarea>
+              </div>
+              <button type="submit" class="btn fk-btn-blue">Submit Review</button>
+            </form>
+          </div>
+          {% elif not user.is_authenticated %}
+          <div class="border-top pt-3 mt-3 text-center">
+            <p class="text-muted" style="font-size:13px;"><a href="{% url 'accounts:login' %}?next={{ request.path }}" class="text-accent">Login</a> to write a review.</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Related Products -->
+  {% if related_products %}
+  <section class="mt-4">
+    <h2 class="section-title mb-3">You May Also Like</h2>
+    <div class="row g-3">
+      {% for rp in related_products %}
+      <div class="col-6 col-md-4 col-lg-3">
+        {% include "partials/product_card.html" with product=rp %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.pdp-card{background:white;border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden}
+.pdp-gallery-col{border-right:1px solid var(--border-lt);padding:24px}
+.pdp-gallery-sticky{position:sticky;top:80px}
+.pdp-main-img-wrap{position:relative;background:#fafafa;border-radius:var(--r-md);overflow:hidden;aspect-ratio:1/1}
+.pdp-main-img{width:100%;height:100%;object-fit:contain;padding:16px}
+.pdp-img-placeholder{display:flex;align-items:center;justify-content:center;color:#ddd;font-size:4rem}
+.pdp-discount-ribbon{position:absolute;top:14px;left:-1px;background:linear-gradient(135deg,#ff416c,#e05510);color:white;font-size:11px;font-weight:700;padding:4px 12px 4px 10px;border-radius:0 14px 14px 0;box-shadow:0 2px 8px rgba(255,65,108,.3)}
+.pdp-thumb-row{display:flex;gap:8px;overflow-x:auto;padding-top:12px}
+.pdp-thumb{width:64px;height:64px;object-fit:cover;border-radius:6px;border:2px solid var(--border);cursor:pointer;flex-shrink:0;transition:border-color .15s}
+.pdp-thumb-video{display:flex;align-items:center;justify-content:center;background:#1a1a2e;color:white;font-size:1.6rem;}
+.pdp-thumb-video:hover{color:var(--orange)}
+.pdp-thumb.active,.pdp-thumb:hover{border-color:var(--blue)}
+.pdp-info-col{padding:24px}
+.pdp-category-link{font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;color:var(--blue);text-decoration:none}
+.pdp-title{font-size:1.5rem;font-weight:700;margin:8px 0 10px;color:var(--text);line-height:1.3}
+.pdp-rating-row{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.pdp-rating-text{font-size:12px;color:var(--muted)}
+.pdp-rating-link{font-size:12px;color:var(--blue);background:none;border:none;padding:0;text-decoration:underline;cursor:pointer}
+.pdp-price-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.pdp-price{font-size:1.9rem;font-weight:800;color:var(--text)}
+.pdp-price-mrp{font-size:1rem;color:var(--muted);text-decoration:line-through}
+.pdp-price-off{font-size:13px;font-weight:700;color:#2e7d32;background:#e8f5e9;padding:2px 9px;border-radius:20px}
+.pdp-stock-row{margin-bottom:14px}
+.pdp-stock{font-size:13px;font-weight:600;display:inline-flex;align-items:center}
+.pdp-stock-ok{color:#2e7d32}
+.pdp-stock-low{color:#e65100}
+.pdp-stock-out{color:#c62828}
+.pdp-short-desc{color:var(--text2);font-size:14px;line-height:1.7;margin-bottom:18px}
+.pdp-buy-box{background:var(--bg);border-radius:var(--r-md);padding:16px;margin-bottom:18px}
+.pdp-qty-row{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.pdp-qty-label{font-size:13px;font-weight:600;color:var(--text2)}
+.pdp-action-row{display:flex;gap:10px;flex-wrap:wrap}
+.pdp-action-form{flex:1;min-width:140px;display:flex}
+.pdp-cart-btn{width:100%;background:white;border:1.5px solid var(--blue);color:var(--blue);padding:13px;border-radius:var(--r-md);font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:.15s}
+.pdp-cart-btn:hover{background:var(--blue-lt)}
+.pdp-buynow-btn{width:100%;background:linear-gradient(135deg,var(--orange),var(--orange-dk));border:none;color:white;padding:13px;border-radius:var(--r-md);font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:opacity .15s}
+.pdp-buynow-btn:hover{opacity:.92}
+.pdp-wish-btn{width:48px;height:48px;border-radius:var(--r-md);background:white;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--muted);cursor:pointer;flex-shrink:0;text-decoration:none;transition:.15s}
+.pdp-wish-btn:hover{color:#f44336;border-color:#f44336}
+.pdp-trust-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.pdp-trust-item{flex:1;min-width:140px;display:flex;align-items:center;gap:8px;background:var(--bg);padding:10px 12px;border-radius:var(--r-md);font-size:12px;color:var(--text2)}
+.pdp-trust-item i{color:var(--blue);font-size:1.1rem}
+.pdp-meta{border-top:1px solid var(--border-lt);padding-top:14px;font-size:12px;color:var(--muted)}
+.pdp-tag{display:inline-block;background:var(--bg);color:var(--text2);border:1px solid var(--border);border-radius:20px;padding:2px 10px;font-size:11px;margin-right:5px;margin-top:5px;text-decoration:none}
+.sv-pdp-tabs .nav-link{font-size:13px;font-weight:600;color:var(--text2);border:none;border-bottom:2px solid transparent;padding:10px 18px}
+.sv-pdp-tabs .nav-link.active{color:var(--blue);border-bottom-color:var(--blue);background:none}
+@media(max-width:991px){.pdp-gallery-col{border-right:none;border-bottom:1px solid var(--border-lt)}.pdp-gallery-sticky{position:static}}
+@media(max-width:575px){.pdp-gallery-col,.pdp-info-col{padding:16px}.pdp-title{font-size:1.2rem}.pdp-price{font-size:1.5rem}.pdp-action-row{flex-direction:column}.pdp-action-form{min-width:100%}.pdp-wish-btn{width:100%}}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let pdpQty = 1;
+const pdpMaxStock = {{ product.stock|default:1 }};
+
+function pdpChangeQty(delta) {
+  pdpQty = Math.max(1, Math.min(pdpMaxStock, pdpQty + delta));
+  document.getElementById('pdpQtyDisplay').value = pdpQty;
+  const cartInput = document.getElementById('qtyInputCart');
+  const buyInput  = document.getElementById('qtyInputBuy');
+  if (cartInput) cartInput.value = pdpQty;
+  if (buyInput)  buyInput.value  = pdpQty;
+}
+
+document.querySelectorAll('.pdp-thumb').forEach(thumb => {
+  thumb.addEventListener('click', function() {
+    const mainImg = document.getElementById('mainProductImg');
+    const mainVid = document.getElementById('mainProductVideo');
+
+    if (this.dataset.type === 'video') {
+      if (mainImg) mainImg.style.display = 'none';
+      if (mainVid) { mainVid.style.display = 'block'; mainVid.play().catch(() => {}); }
+    } else {
+      if (mainVid) { mainVid.pause(); mainVid.style.display = 'none'; }
+      if (mainImg) { mainImg.style.display = 'block'; mainImg.src = this.dataset.full; }
+    }
+    document.querySelectorAll('.pdp-thumb').forEach(t => t.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+document.getElementById('readReviewsBtn')?.addEventListener('click', function() {
+  const tabBtn = document.getElementById('reviewsTabBtn');
+  if (tabBtn) new bootstrap.Tab(tabBtn).show();
+});
+</script>
+{% endblock %}

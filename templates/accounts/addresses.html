@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}My Addresses{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 style="font-family:var(--font-display);font-size:1.8rem;font-weight:800;">My Addresses</h1>
+    <a href="{% url 'accounts:address_add' %}" class="btn sv-btn-primary">
+      <i class="bi bi-plus me-1"></i> Add Address
+    </a>
+  </div>
+
+  {% if addresses %}
+  <div class="row g-3">
+    {% for addr in addresses %}
+    <div class="col-md-6 col-lg-4">
+      <div class="sv-card p-4 h-100 {% if addr.is_default %}border-accent{% endif %}">
+        {% if addr.is_default %}
+        <span class="badge mb-2" style="background:rgba(249,115,22,0.1);color:var(--sv-accent);">✓ Default</span>
+        {% endif %}
+        <span class="badge bg-secondary-subtle text-secondary-emphasis mb-2 ms-1">{{ addr.get_address_type_display }}</span>
+        <div class="fw-700 mb-1">{{ addr.full_name }}</div>
+        <div class="text-muted small">{{ addr.address_line1 }}</div>
+        {% if addr.address_line2 %}<div class="text-muted small">{{ addr.address_line2 }}</div>{% endif %}
+        <div class="text-muted small">{{ addr.city }}, {{ addr.state }} — {{ addr.postal_code }}</div>
+        <div class="text-muted small">{{ addr.country }}</div>
+        <div class="text-muted small mt-2">📞 {{ addr.phone }}</div>
+        <div class="d-flex gap-2 mt-3">
+          <a href="{% url 'accounts:address_edit' addr.id %}" class="btn sv-btn-outline-sm">Edit</a>
+          <form action="{% url 'accounts:address_delete' addr.id %}" method="POST">
+            {% csrf_token %}
+            <button type="submit" class="btn sv-btn-outline-sm text-danger border-danger"
+                    data-confirm="Delete this address?">Delete</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state py-5 text-center">
+    <i class="bi bi-geo-alt empty-state-icon"></i>
+    <h4 style="font-family:var(--font-display);">No addresses saved</h4>
+    <p class="text-muted">Add your delivery addresses for faster checkout.</p>
+    <a href="{% url 'accounts:address_add' %}" class="btn sv-btn-primary mt-2">Add Address</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+  <title>{% block title %}{% if site_settings %}{{ site_settings.site_name }}{% else %}Shop With Me{% endif %}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Shop With Me — Your Trusted Shopping Partner{% endblock %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/main.css">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+{% with site=site_settings shop_name=site_settings.site_name|default:"Shop With Me" %}
+
+<!-- ══ OFFER STRIPS ══ -->
+{% if top_banners %}
+<div id="offerStrips">
+  {% for b in top_banners %}{% if b.is_live %}
+  <div class="offer-strip" style="background:{{ b.background_color }};color:{{ b.text_color }};">
+    <div class="container d-flex align-items-center justify-content-center gap-2 flex-wrap" style="padding:6px 0;">
+      {% if b.badge_text %}<span class="offer-strip-badge">{{ b.badge_text }}</span>{% endif %}
+      <span class="offer-strip-text">{{ b.title }}{% if b.subtitle %} — {{ b.subtitle }}{% endif %}</span>
+      {% if b.button_text %}<a href="{{ b.button_url }}" class="offer-strip-btn" style="background:{{ b.button_color }};color:#fff;">{{ b.button_text }}</a>{% endif %}
+      <button class="offer-strip-close" onclick="this.closest('.offer-strip').style.display='none'">×</button>
+    </div>
+  </div>
+  {% endif %}{% endfor %}
+</div>
+{% endif %}
+
+<!-- ══════════════════════════════════════════
+     NAVBAR — Sticky Top
+     Desktop: Logo | Search | Cart | Profile
+     Mobile:  Logo | Cart | Profile | Hamburger
+══════════════════════════════════════════ -->
+<nav class="sv-navbar" id="mainNavbar">
+
+  <!-- Main bar -->
+  <div class="sv-nav-main">
+    <!-- Logo -->
+    <a href="/" class="sv-brand">
+      {% if site and site.site_logo %}
+      <img src="{{ site.site_logo.url }}" alt="{{ shop_name }}"
+           style="height:30px;width:auto;object-fit:contain;border-radius:3px;background:white;padding:2px;">
+      {% else %}
+      <span class="brand-icon"><i class="bi bi-bag-heart-fill"></i></span>
+      {% endif %}
+      <div class="brand-text">
+        <span class="brand-name">{{ shop_name }}</span>
+        {% if site and site.site_tagline %}
+        <span class="brand-tagline">{{ site.site_tagline }}</span>
+        {% endif %}
+      </div>
+    </a>
+
+    <!-- Search — desktop only -->
+    <form class="sv-search-form" action="/products/search/" method="GET" autocomplete="off">
+      <div class="input-group">
+        <input type="text" name="q" class="form-control sv-search-input"
+               placeholder="Search products, brands..."
+               value="{{ request.GET.q }}" id="searchInput" autocomplete="off">
+        <button class="btn sv-search-btn" type="submit">
+          <i class="bi bi-search"></i><span class="d-none d-lg-inline ms-1">Search</span>
+        </button>
+      </div>
+    </form>
+
+    <!-- Right actions -->
+    <div class="sv-nav-actions">
+      <!-- Cart -->
+      <a href="/cart/" class="nav-icon-btn" title="Cart">
+        <i class="bi bi-cart3"></i>
+        {% if cart_count > 0 %}<span class="nav-badge">{{ cart_count }}</span>{% endif %}
+        <span class="nav-label">Cart</span>
+      </a>
+
+      <!-- Profile / Login -->
+      {% if user.is_authenticated %}
+      <div class="dropdown">
+        <button class="nav-icon-btn dropdown-toggle no-caret" data-bs-toggle="dropdown">
+          <div class="user-avatar-sm">{{ user.first_name|first|upper|default:"U" }}</div>
+          <span class="nav-label">{{ user.first_name|truncatechars:8|default:"Me" }}</span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end sv-dropdown">
+          <li class="px-3 py-2 border-bottom">
+            <div class="fw-600" style="font-size:13px;">{{ user.get_full_name }}</div>
+            <div class="text-muted" style="font-size:11px;">{{ user.email }}</div>
+          </li>
+          <li><a class="dropdown-item" href="/accounts/profile/"><i class="bi bi-person me-2 text-muted"></i>My Profile</a></li>
+          <li><a class="dropdown-item" href="/orders/"><i class="bi bi-box me-2 text-muted"></i>My Orders</a></li>
+          <li><a class="dropdown-item" href="/accounts/wishlist/"><i class="bi bi-heart me-2 text-muted"></i>Wishlist {% if wishlist_count > 0 %}<span class="badge bg-danger ms-1" style="font-size:9px;">{{ wishlist_count }}</span>{% endif %}</a></li>
+          <li><a class="dropdown-item" href="/accounts/addresses/"><i class="bi bi-geo-alt me-2 text-muted"></i>Addresses</a></li>
+          {% if user.is_staff or user.role == 'admin' %}
+          <li><hr class="dropdown-divider my-1"></li>
+          <li><a class="dropdown-item" href="/dashboard/" style="color:var(--fk-blue);"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
+          {% endif %}
+          <li><hr class="dropdown-divider my-1"></li>
+          <li>
+            <form action="/accounts/logout/" method="POST">{% csrf_token %}
+              <button type="submit" class="dropdown-item text-danger w-100 text-start border-0 bg-transparent">
+                <i class="bi bi-box-arrow-right me-2"></i>Logout
+              </button>
+            </form>
+          </li>
+        </ul>
+      </div>
+      {% else %}
+      <a href="/accounts/login/" class="nav-icon-btn">
+        <i class="bi bi-person-circle"></i>
+        <span class="nav-label">Login</span>
+      </a>
+      {% endif %}
+
+      <!-- Mobile hamburger -->
+      <button class="nav-icon-btn hamburger-btn d-lg-none"
+              type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileMenu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Search Row — below the main bar on mobile -->
+  <div class="sv-mobile-search d-lg-none">
+    <form action="/products/search/" method="GET" autocomplete="off">
+      <div class="input-group">
+        <input type="text" name="q" class="form-control sv-search-input"
+               placeholder="Search products, brands..."
+               value="{{ request.GET.q }}" autocomplete="off">
+        <button class="btn sv-search-btn" type="submit">
+          <i class="bi bi-search"></i>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Category Nav — desktop only, below navbar -->
+  <div class="sv-cat-strip">
+    <div class="container">
+      <ul class="sv-cat-nav">
+        <li><a class="sv-cat-link" href="/products/"><i class="bi bi-grid me-1"></i>All</a></li>
+        {% for cat in nav_categories %}
+        <li class="dropdown">
+          <a class="sv-cat-link {% if cat.children.exists %}dropdown-toggle{% endif %}"
+             href="/category/{{ cat.slug }}/"
+             {% if cat.children.exists %}data-bs-toggle="dropdown"{% endif %}>
+            {{ cat.name }}
+          </a>
+          {% if cat.children.exists %}
+          <ul class="dropdown-menu sv-dropdown">
+            <li><a class="dropdown-item" href="/category/{{ cat.slug }}/">All {{ cat.name }}</a></li>
+            <li><hr class="dropdown-divider my-1"></li>
+            {% for child in cat.children.all %}
+            <li><a class="dropdown-item" href="/category/{{ child.slug }}/">{{ child.name }}</a></li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </li>
+        {% endfor %}
+        <li><a class="sv-cat-link" href="/products/?on_sale=1" style="color:#ffe500;font-weight:600;"><i class="bi bi-lightning-fill me-1"></i>Sale</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile Offcanvas Menu -->
+<div class="offcanvas offcanvas-end sv-offcanvas" tabindex="-1" id="mobileMenu">
+  <div class="offcanvas-header" style="background:var(--fk-blue);padding:14px 16px;">
+    <span style="color:white;font-weight:700;font-size:15px;">{{ shop_name }}</span>
+    <button class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body p-0">
+    {% if user.is_authenticated %}
+    <div class="px-3 py-2 border-bottom" style="background:#f0f4ff;">
+      <div class="d-flex align-items-center gap-2">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--fk-blue);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;">
+          {{ user.first_name|first|upper }}
+        </div>
+        <div>
+          <div class="fw-600" style="font-size:13px;">{{ user.get_full_name }}</div>
+          <div style="font-size:11px;color:var(--fk-muted);">{{ user.email }}</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    <ul class="list-unstyled mobile-nav-links px-3 py-1 mb-0">
+      <li><a href="/"><i class="bi bi-house me-2 text-muted"></i>Home</a></li>
+      <li><a href="/products/"><i class="bi bi-grid me-2 text-muted"></i>All Products</a></li>
+      <li><a href="/products/?on_sale=1" style="color:var(--fk-orange);"><i class="bi bi-lightning me-2"></i>Sale / Offers</a></li>
+      {% for cat in nav_categories %}
+      <li><a href="/category/{{ cat.slug }}/"><i class="bi bi-tag me-2 text-muted"></i>{{ cat.name }}</a></li>
+      {% endfor %}
+      <li style="padding-top:8px;padding-bottom:4px;border-top:1px solid var(--fk-border-2);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--fk-muted);">Account</li>
+      {% if user.is_authenticated %}
+      <li><a href="/accounts/profile/"><i class="bi bi-person me-2 text-muted"></i>My Profile</a></li>
+      <li><a href="/orders/"><i class="bi bi-box me-2 text-muted"></i>My Orders</a></li>
+      <li><a href="/cart/"><i class="bi bi-cart3 me-2 text-muted"></i>Cart{% if cart_count > 0 %} <span class="badge bg-danger" style="font-size:9px;">{{ cart_count }}</span>{% endif %}</a></li>
+      <li><a href="/accounts/wishlist/"><i class="bi bi-heart me-2 text-muted"></i>Wishlist</a></li>
+      {% if user.is_staff or user.role == 'admin' %}
+      <li><a href="/dashboard/" style="color:var(--fk-blue);"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
+      {% endif %}
+      <li>
+        <form action="/accounts/logout/" method="POST">{% csrf_token %}
+          <button type="submit" style="color:#c62828;background:none;border:none;padding:12px 0;font-size:13px;width:100%;text-align:left;border-bottom:1px solid var(--fk-border-2);cursor:pointer;">
+            <i class="bi bi-box-arrow-right me-2"></i>Logout
+          </button>
+        </form>
+      </li>
+      {% else %}
+      <li><a href="/accounts/login/"><i class="bi bi-box-arrow-in-right me-2 text-muted"></i>Login</a></li>
+      <li><a href="/accounts/register/"><i class="bi bi-person-plus me-2 text-muted"></i>Create Account</a></li>
+      {% endif %}
+    </ul>
+    {% if site and site.support_phone %}
+    <div class="px-3 py-2 border-top" style="font-size:12px;color:var(--fk-muted);">
+      <i class="bi bi-telephone me-1"></i>{{ site.support_phone }}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Toast messages -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index:9999;">
+  {% for message in messages %}
+  <div class="toast sv-toast align-items-center border-0 show" role="alert" data-bs-autohide="true" data-bs-delay="4000">
+    <div class="d-flex">
+      <div class="toast-body">
+        {% if message.tags == 'error' or message.tags == 'danger' %}<i class="bi bi-x-circle-fill text-danger me-2"></i>
+        {% elif message.tags == 'success' %}<i class="bi bi-check-circle-fill text-success me-2"></i>
+        {% elif message.tags == 'warning' %}<i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>
+        {% else %}<i class="bi bi-info-circle-fill text-primary me-2"></i>{% endif %}
+        {{ message }}
+      </div>
+      <button class="btn-close me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Main Content -->
+<main class="sv-main">{% block content %}{% endblock %}</main>
+
+<!-- Footer -->
+<footer class="sv-footer mt-4">
+  <div class="container">
+    <div class="row g-4 py-4">
+      <div class="col-lg-4 col-md-6">
+        <div class="fw-700 mb-2" style="color:white;font-size:1rem;">{{ shop_name }}</div>
+        <p style="font-size:12px;color:rgba(255,255,255,.6);margin-bottom:12px;line-height:1.7;">
+          {% if site and site.about_text %}{{ site.about_text|truncatewords:20 }}{% else %}Your trusted online shopping destination. Quality products, great prices, fast delivery.{% endif %}
+        </p>
+        <div class="social-links">
+          {% if site and site.instagram_url %}<a href="{{ site.instagram_url }}" class="social-link" target="_blank"><i class="bi bi-instagram"></i></a>{% endif %}
+          {% if site and site.facebook_url %}<a href="{{ site.facebook_url }}" class="social-link" target="_blank"><i class="bi bi-facebook"></i></a>{% endif %}
+          {% if site and site.twitter_url %}<a href="{{ site.twitter_url }}" class="social-link" target="_blank"><i class="bi bi-twitter-x"></i></a>{% endif %}
+          {% if site and site.youtube_url %}<a href="{{ site.youtube_url }}" class="social-link" target="_blank"><i class="bi bi-youtube"></i></a>{% endif %}
+          {% if not site or not site.instagram_url %}
+          <a href="#" class="social-link"><i class="bi bi-instagram"></i></a>
+          <a href="#" class="social-link"><i class="bi bi-facebook"></i></a>
+          <a href="#" class="social-link"><i class="bi bi-twitter-x"></i></a>
+          {% endif %}
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-3 col-6">
+        <div class="footer-heading">Shop</div>
+        <ul class="footer-links">
+          <li><a href="/products/">All Products</a></li>
+          {% for cat in nav_categories|slice:":5" %}<li><a href="/category/{{ cat.slug }}/">{{ cat.name }}</a></li>{% endfor %}
+          <li><a href="/products/?on_sale=1">Sale</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-2 col-md-3 col-6">
+        <div class="footer-heading">Account</div>
+        <ul class="footer-links">
+          {% if user.is_authenticated %}
+          <li><a href="/accounts/profile/">My Profile</a></li>
+          <li><a href="/orders/">My Orders</a></li>
+          <li><a href="/accounts/wishlist/">Wishlist</a></li>
+          {% else %}
+          <li><a href="/accounts/login/">Login</a></li>
+          <li><a href="/accounts/register/">Create Account</a></li>
+          {% endif %}
+          <li><a href="/cart/">Cart</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-4 col-md-6">
+        <div class="footer-heading">Contact</div>
+        <div style="font-size:12px;color:rgba(255,255,255,.6);line-height:2;">
+          {% if site and site.support_email %}<div><i class="bi bi-envelope me-2"></i>{{ site.support_email }}</div>{% endif %}
+          {% if site and site.support_phone %}<div><i class="bi bi-telephone me-2"></i>{{ site.support_phone }}</div>{% endif %}
+          {% if site and site.address %}<div><i class="bi bi-geo-alt me-2"></i>{{ site.address }}</div>{% endif %}
+          {% if not site or not site.support_email %}
+          <div><i class="bi bi-envelope me-2"></i>support@shopwithme.com</div>
+          <div><i class="bi bi-telephone me-2"></i>+91 98765 43210</div>
+          {% endif %}
+        </div>
+        <div class="mt-3">
+          <span class="payment-badge"><i class="bi bi-credit-card me-1"></i>Cards</span>
+          <span class="payment-badge"><i class="bi bi-phone me-1"></i>UPI</span>
+          <span class="payment-badge"><i class="bi bi-cash me-1"></i>COD</span>
+        </div>
+      </div>
+    </div>
+    <hr class="footer-divider">
+    <div class="row py-3 align-items-center">
+      <div class="col-md-7">
+        <p class="mb-0" style="font-size:11px;color:rgba(255,255,255,.3);">
+          {% if site and site.footer_text %}{{ site.footer_text }}{% else %}© 2025 {{ shop_name }}. All rights reserved.{% endif %}
+        </p>
+      </div>
+      <div class="col-md-5 text-md-end mt-2 mt-md-0">
+        <a href="#" class="footer-legal-link">Privacy</a>
+        <a href="#" class="footer-legal-link">Terms</a>
+        <a href="#" class="footer-legal-link">Returns</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+{% endwith %}
+
+<button class="back-to-top" id="backToTop"><i class="bi bi-arrow-up"></i></button>
+
+{% if popup_banner and popup_banner.is_live %}
+<div class="modal fade" id="popupModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0" style="border-radius:8px;overflow:hidden;">
+      <div class="modal-body p-0" style="background:{{ popup_banner.background_color }};color:{{ popup_banner.text_color }};">
+        {% if popup_banner.image %}<img src="{{ popup_banner.image.url }}" alt="{{ popup_banner.title }}" class="w-100">{% endif %}
+        <div class="p-4 text-center">
+          {% if popup_banner.badge_text %}<span class="offer-strip-badge d-inline-block mb-2">{{ popup_banner.badge_text }}</span>{% endif %}
+          <h4 class="fw-700 mb-2">{{ popup_banner.title }}</h4>
+          {% if popup_banner.subtitle %}<p class="mb-3" style="opacity:.8;font-size:14px;">{{ popup_banner.subtitle }}</p>{% endif %}
+          {% if popup_banner.button_text %}<a href="{{ popup_banner.button_url }}" class="btn px-4 py-2 fw-600" style="background:{{ popup_banner.button_color }};color:white;border-radius:4px;">{{ popup_banner.button_text }}</a>{% endif %}
+        </div>
+      </div>
+      <button class="btn-close position-absolute top-0 end-0 m-2" data-bs-dismiss="modal" style="background:white;border-radius:50%;opacity:.8;"></button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/static/js/main.js"></script>
+{% if popup_banner and popup_banner.is_live %}
+<script>
+if (!sessionStorage.getItem('popup_shown')) {
+  setTimeout(() => {
+    const el = document.getElementById('popupModal');
+    if (el) { new bootstrap.Modal(el).show(); sessionStorage.setItem('popup_shown','1'); }
+  }, 3000);
+}
+</script>
+{% endif %}
+{% block extra_js %}{% endblock %}
+</body>
+</html>

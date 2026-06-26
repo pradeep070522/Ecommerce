@@ -1,0 +1,134 @@
+{% extends "dashboard/base.html" %}
+{% load humanize %}
+{% block title %}Coupons{% endblock %}
+{% block page_title %}Coupon Management{% endblock %}
+{% block breadcrumb %}Commerce / Coupons{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <!-- Create Coupon -->
+  <div class="col-lg-4">
+    <div class="dash-card">
+      <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-plus me-2"></i>Create Coupon</div></div>
+      <div class="p-4">
+        <form method="POST">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="create">
+          <div class="mb-3">
+            <label class="form-label fw-500">Coupon Code *</label>
+            <input type="text" name="code" class="form-control form-control-sm" placeholder="e.g. SAVE200" style="text-transform:uppercase;" required>
+            <div class="form-text">Customers enter this at checkout.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-500">Discount Type *</label>
+            <select name="discount_type" class="form-select form-select-sm" id="discountType" onchange="updateDiscountLabel()">
+              <option value="percentage">Percentage (%)</option>
+              <option value="fixed">Fixed Amount (₹)</option>
+              <option value="free_shipping">Free Shipping</option>
+            </select>
+          </div>
+          <div class="mb-3" id="discountValueRow">
+            <label class="form-label fw-500" id="discountValueLabel">Discount Value *</label>
+            <div class="input-group input-group-sm">
+              <span class="input-group-text" id="discountSymbol">%</span>
+              <input type="number" name="discount_value" class="form-control" placeholder="10" min="0" step="0.01">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-500">Min Order Amount (₹)</label>
+            <div class="input-group input-group-sm">
+              <span class="input-group-text">₹</span>
+              <input type="number" name="minimum_order_amount" class="form-control" value="0" min="0">
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-500">Usage Limit</label>
+            <input type="number" name="usage_limit" class="form-control form-control-sm" placeholder="Leave empty for unlimited" min="1">
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-500">Valid for (days)</label>
+            <input type="number" name="valid_days" class="form-control form-control-sm" value="30" min="1">
+          </div>
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="is_active" id="couponActive" checked>
+            <label class="form-check-label" for="couponActive" style="font-size:13px;">Active immediately</label>
+          </div>
+          <button type="submit" class="btn fk-btn-blue w-100"><i class="bi bi-plus me-1"></i>Create Coupon</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Coupons List -->
+  <div class="col-lg-8">
+    <div class="dash-card">
+      <div class="dash-card-header"><div class="dash-card-title">All Coupons</div></div>
+      <div class="table-responsive">
+        <table class="dash-table">
+          <thead><tr><th>Code</th><th>Type</th><th>Value</th><th>Min Order</th><th>Used</th><th>Expires</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            {% for coupon in coupons %}
+            <tr>
+              <td class="fw-700" style="font-size:13px;letter-spacing:.05em;">{{ coupon.code }}</td>
+              <td>
+                <span class="badge" style="background:var(--fk-bg);color:var(--fk-text-2);border:1px solid var(--fk-border);font-size:10px;">{{ coupon.get_discount_type_display }}</span>
+              </td>
+              <td class="fw-600" style="font-size:13px;">
+                {% if coupon.discount_type == 'percentage' %}{{ coupon.discount_value }}%
+                {% elif coupon.discount_type == 'fixed' %}₹{{ coupon.discount_value|floatformat:0 }}
+                {% else %}Free Ship{% endif %}
+              </td>
+              <td style="font-size:12px;">₹{{ coupon.minimum_order_amount|floatformat:0 }}</td>
+              <td style="font-size:12px;">
+                {{ coupon.usage_count }}{% if coupon.usage_limit %}/{{ coupon.usage_limit }}{% else %}/∞{% endif %}
+              </td>
+              <td style="font-size:11px;color:var(--fk-muted);">{{ coupon.valid_until|date:"d M Y" }}</td>
+              <td>
+                {% if coupon.is_valid %}
+                <span class="status-badge status-delivered" style="font-size:10px;">Active</span>
+                {% else %}
+                <span class="status-badge status-cancelled" style="font-size:10px;">Inactive</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex gap-1">
+                  <form method="POST" class="d-inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle">
+                    <input type="hidden" name="coupon_id" value="{{ coupon.id }}">
+                    <button type="submit" class="btn btn-sm" style="font-size:10px;padding:2px 8px;border-radius:4px;{% if coupon.is_active %}background:#ffebee;color:#c62828;border:1px solid #ffcdd2;{% else %}background:#e8f5e9;color:#2e7d32;border:1px solid #c8e6c9;{% endif %}">
+                      {% if coupon.is_active %}Off{% else %}On{% endif %}
+                    </button>
+                  </form>
+                  <form method="POST" class="d-inline" onsubmit="return confirm('Delete coupon {{ coupon.code }}?')">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="coupon_id" value="{{ coupon.id }}">
+                    <button type="submit" class="btn btn-sm" style="font-size:10px;padding:2px 8px;border-radius:4px;background:#ffebee;color:#c62828;border:1px solid #ffcdd2;">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" class="text-center text-muted py-4" style="font-size:13px;">No coupons yet. Create one!</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% block extra_js %}
+<script>
+function updateDiscountLabel() {
+  const type = document.getElementById('discountType').value;
+  const sym  = document.getElementById('discountSymbol');
+  const row  = document.getElementById('discountValueRow');
+  if (type === 'free_shipping') { row.style.display = 'none'; return; }
+  row.style.display = 'block';
+  sym.textContent = type === 'percentage' ? '%' : '₹';
+}
+</script>
+{% endblock %}
+{% endblock %}

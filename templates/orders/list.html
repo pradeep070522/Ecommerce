@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}My Orders{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <h1 style="font-family:var(--font-display);font-size:1.8rem;font-weight:800;margin-bottom:24px;">My Orders</h1>
+
+  {% if orders %}
+  {% for order in orders %}
+  <div class="order-card">
+    <div class="order-card-header">
+      <div>
+        <span class="fw-700" style="font-family:var(--font-display);">#{{ order.order_number }}</span>
+        <span class="text-muted small ms-3">{{ order.created_at|date:"d M Y" }}</span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="status-badge status-{{ order.status }}">{{ order.get_status_display }}</span>
+        <span class="fw-700">₹{{ order.total_amount|floatformat:0|intcomma }}</span>
+      </div>
+    </div>
+    <div class="p-4">
+      <div class="d-flex gap-2 overflow-x-auto pb-2 mb-3">
+        {% for item in order.items.all %}
+        <div class="d-flex align-items-center gap-2 p-2 rounded-xl flex-shrink-0" style="background:var(--sv-surface-2);max-width:200px;">
+          <div style="font-size:0.8rem;">
+            <div class="fw-500" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px;">{{ item.product_name }}</div>
+            <div class="text-muted" style="font-size:0.72rem;">Qty: {{ item.quantity }} · ₹{{ item.total_price|floatformat:0 }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="text-muted small">
+          <i class="bi bi-credit-card me-1"></i>{{ order.get_payment_method_display }}
+          &nbsp;·&nbsp;
+          <span class="status-badge status-{{ order.payment_status }}" style="font-size:0.7rem;">{{ order.get_payment_status_display }}</span>
+        </div>
+        <div class="d-flex gap-2">
+          {% if order.can_cancel %}
+          <button class="btn sv-btn-outline-sm text-danger border-danger"
+                  data-bs-toggle="modal" data-bs-target="#cancelModal{{ order.order_number }}">
+            Cancel
+          </button>
+          {% endif %}
+          <a href="{% url 'orders:invoice' order.order_number %}" class="btn sv-btn-outline-sm">
+            <i class="bi bi-file-text me-1"></i>Invoice
+          </a>
+          <a href="{% url 'orders:detail' order.order_number %}" class="btn sv-btn-primary">
+            View Details <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cancel Modal -->
+  <div class="modal fade" id="cancelModal{{ order.order_number }}" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content" style="border-radius:var(--sv-radius-lg);border:1.5px solid var(--sv-border);">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title" style="font-family:var(--font-display);">Cancel Order #{{ order.order_number }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form action="{% url 'orders:cancel' order.order_number %}" method="POST">
+          {% csrf_token %}
+          <div class="modal-body">
+            <p class="text-muted">Please tell us why you want to cancel this order:</p>
+            <textarea name="reason" class="form-control" rows="3" placeholder="Reason for cancellation..." required></textarea>
+          </div>
+          <div class="modal-footer border-0 pt-0">
+            <button type="button" class="btn sv-btn-outline-sm" data-bs-dismiss="modal">Keep Order</button>
+            <button type="submit" class="btn btn-danger rounded-xl">Cancel Order</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  <!-- Pagination -->
+  {% if orders.has_other_pages %}
+  <div class="mt-4 d-flex justify-content-center">
+    <nav>
+      <ul class="pagination sv-pagination gap-1">
+        {% if orders.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ orders.previous_page_number }}"><i class="bi bi-chevron-left"></i></a></li>{% endif %}
+        {% for num in orders.paginator.page_range %}
+          {% if orders.number == num %}<li class="page-item active"><a class="page-link" href="#">{{ num }}</a></li>
+          {% elif num > orders.number|add:'-3' and num < orders.number|add:'3' %}<li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>{% endif %}
+        {% endfor %}
+        {% if orders.has_next %}<li class="page-item"><a class="page-link" href="?page={{ orders.next_page_number }}"><i class="bi bi-chevron-right"></i></a></li>{% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-state py-5 text-center">
+    <div style="font-size:5rem;margin-bottom:16px;">📦</div>
+    <h3 style="font-family:var(--font-display);">No orders yet</h3>
+    <p class="text-muted mb-4">When you place an order, it will appear here.</p>
+    <a href="{% url 'products:list' %}" class="btn sv-btn-primary px-5 py-3">Start Shopping</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

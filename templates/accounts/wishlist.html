@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}My Wishlist{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <h1 style="font-family:var(--font-display);font-size:1.8rem;font-weight:800;margin-bottom:8px;">
+    <i class="bi bi-heart-fill text-danger me-2"></i>My Wishlist
+  </h1>
+  <p class="text-muted mb-4">{{ items.count }} item{{ items.count|pluralize }} saved</p>
+
+  {% if items %}
+  <div class="row g-3">
+    {% for item in items %}
+    <div class="col-6 col-md-4 col-lg-3">
+      <div class="sv-card product-card h-100 position-relative">
+        <!-- Remove button -->
+        <button class="product-action-btn wishlisted position-absolute"
+                style="top:10px;right:10px;z-index:3;opacity:1;transform:none;"
+                data-wishlist-toggle="{{ item.product.id }}"
+                title="Remove from wishlist">
+          <i class="bi bi-heart-fill"></i>
+        </button>
+
+        <div class="product-img-wrapper">
+          {% if item.product.main_image %}
+          <img src="{{ item.product.main_image.image.url }}" alt="{{ item.product.name }}" class="product-card-img">
+          {% else %}
+          <div class="product-card-img d-flex align-items-center justify-content-center" style="background:var(--sv-surface-2);">
+            <i class="bi bi-image text-muted" style="font-size:3rem;opacity:0.3;"></i>
+          </div>
+          {% endif %}
+          {% if not item.product.is_in_stock %}
+          <div class="product-badges">
+            <span class="product-badge" style="background:#6b7280;color:white;">Out of Stock</span>
+          </div>
+          {% endif %}
+        </div>
+        <div class="product-info">
+          {% if item.product.category %}
+          <div class="product-category">{{ item.product.category.name }}</div>
+          {% endif %}
+          <a href="{{ item.product.get_absolute_url }}" class="text-decoration-none">
+            <h3 class="product-name">{{ item.product.name }}</h3>
+          </a>
+          <div class="product-price-row">
+            <span class="price-current">₹{{ item.product.price|floatformat:0|intcomma }}</span>
+            {% if item.product.is_on_sale %}
+            <span class="price-compare">₹{{ item.product.compare_price|floatformat:0|intcomma }}</span>
+            {% endif %}
+          </div>
+          <div class="text-muted small">Added {{ item.added_at|date:"d M Y" }}</div>
+        </div>
+        {% if item.product.is_in_stock %}
+        <button class="quick-add-btn"
+                data-add-cart="{{ item.product.id }}"
+                style="opacity:1;transform:none;">
+          <i class="bi bi-bag-plus me-1"></i>Add to Cart
+        </button>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state py-5 text-center">
+    <div style="font-size:5rem;margin-bottom:16px;">💝</div>
+    <h3 style="font-family:var(--font-display);">Your wishlist is empty</h3>
+    <p class="text-muted mb-4">Save items you love to your wishlist and shop them anytime.</p>
+    <a href="{% url 'products:list' %}" class="btn sv-btn-primary px-5 py-3">Discover Products</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

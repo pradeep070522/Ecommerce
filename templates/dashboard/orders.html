@@ -1,0 +1,158 @@
+{% extends "dashboard/base.html" %}
+{% load humanize %}
+{% block title %}Orders{% endblock %}
+{% block page_title %}Orders{% endblock %}
+{% block breadcrumb %}Commerce / All Orders{% endblock %}
+{% block content %}
+
+<!-- Filter Bar -->
+<div class="dash-card p-3 mb-4">
+  <form method="GET" class="row g-2 align-items-end">
+    <div class="col-md-3 col-12">
+      <label class="form-label" style="font-size:11px;margin-bottom:3px;">Search</label>
+      <input type="text" name="search" class="form-control form-control-sm"
+             placeholder="Order #, name, phone, email..."
+             value="{{ request.GET.search }}">
+    </div>
+    <div class="col-md-2 col-6">
+      <label class="form-label" style="font-size:11px;margin-bottom:3px;">Order Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All Status</option>
+        {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if current_status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 col-6">
+      <label class="form-label" style="font-size:11px;margin-bottom:3px;">Payment</label>
+      <select name="payment_status" class="form-select form-select-sm">
+        <option value="">All Payment</option>
+        <option value="pending"   {% if request.GET.payment_status == 'pending' %}selected{% endif %}>Pending</option>
+        <option value="paid"      {% if request.GET.payment_status == 'paid'    %}selected{% endif %}>Paid</option>
+        <option value="failed"    {% if request.GET.payment_status == 'failed'  %}selected{% endif %}>Failed</option>
+        <option value="refunded"  {% if request.GET.payment_status == 'refunded'%}selected{% endif %}>Refunded</option>
+      </select>
+    </div>
+    <div class="col-md-2 col-6">
+      <label class="form-label" style="font-size:11px;margin-bottom:3px;">From Date</label>
+      <input type="date" name="date_from" class="form-control form-control-sm" value="{{ request.GET.date_from }}">
+    </div>
+    <div class="col-md-2 col-6">
+      <label class="form-label" style="font-size:11px;margin-bottom:3px;">To Date</label>
+      <input type="date" name="date_to" class="form-control form-control-sm" value="{{ request.GET.date_to }}">
+    </div>
+    <div class="col-md-1 col-12">
+      <div class="d-flex gap-1 flex-wrap">
+        <button type="submit" class="btn fk-btn-blue btn-sm px-3" style="padding:7px 12px;">
+          <i class="bi bi-search"></i>
+        </button>
+        <a href="{% url 'dashboard:orders' %}" class="btn sv-btn-outline-sm" title="Clear filters">
+          <i class="bi bi-x"></i>
+        </a>
+      </div>
+    </div>
+    <div class="col-12">
+      <div class="d-flex gap-2 flex-wrap">
+        <!-- Quick filter buttons -->
+        <a href="?status=pending"   class="btn btn-sm {% if current_status == 'pending'   %}fk-btn-blue{% else %}sv-btn-outline-sm{% endif %}" style="font-size:11px;">Pending ({{ pending_orders_count }})</a>
+        <a href="?status=confirmed" class="btn btn-sm {% if current_status == 'confirmed' %}fk-btn-blue{% else %}sv-btn-outline-sm{% endif %}" style="font-size:11px;">Confirmed</a>
+        <a href="?status=shipped"   class="btn btn-sm {% if current_status == 'shipped'   %}fk-btn-blue{% else %}sv-btn-outline-sm{% endif %}" style="font-size:11px;">Shipped</a>
+        <a href="?status=delivered" class="btn btn-sm {% if current_status == 'delivered' %}fk-btn-blue{% else %}sv-btn-outline-sm{% endif %}" style="font-size:11px;">Delivered</a>
+        <a href="?status=cancelled" class="btn btn-sm {% if current_status == 'cancelled' %}fk-btn-blue{% else %}sv-btn-outline-sm{% endif %}" style="font-size:11px;">Cancelled</a>
+        <span style="flex:1;"></span>
+        {% if is_admin %}
+        <a href="?{{ request.GET.urlencode }}&export=excel"
+           class="btn btn-sm" style="background:#e8f5e9;color:#2e7d32;border:1px solid #c8e6c9;font-size:11px;">
+          <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="dash-card">
+  <div class="dash-card-header">
+    <div class="dash-card-title">
+      Orders
+      <span class="text-muted fw-400">({{ orders.paginator.count }})</span>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="dash-table">
+      <thead>
+        <tr>
+          <th>Order #</th><th>Customer</th><th>Items</th>
+          <th>Total</th><th>Payment</th><th>Status</th><th>Date</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in orders %}
+        <tr>
+          <td>
+            <a href="{% url 'dashboard:order_detail' order.order_number %}"
+               class="fw-700 text-accent text-decoration-none" style="font-size:12px;">
+              #{{ order.order_number }}
+            </a>
+          </td>
+          <td>
+            <div class="fw-500" style="font-size:12px;">{{ order.shipping_name }}</div>
+            <div style="font-size:10px;color:var(--fk-muted);">{{ order.shipping_phone }}</div>
+          </td>
+          <td style="font-size:12px;">{{ order.items_count }}</td>
+          <td class="fw-700" style="font-size:12px;">₹{{ order.total_amount|floatformat:0|intcomma }}</td>
+          <td><span class="status-badge status-{{ order.payment_status }}" style="font-size:10px;">{{ order.get_payment_status_display }}</span></td>
+          <td><span class="status-badge status-{{ order.status }}" style="font-size:10px;">{{ order.get_status_display }}</span></td>
+          <td style="font-size:10px;color:var(--fk-muted);">{{ order.created_at|date:"d M Y" }}<br>{{ order.created_at|date:"H:i" }}</td>
+          <td>
+            <a href="{% url 'dashboard:order_detail' order.order_number %}"
+               class="btn sv-btn-outline-sm" style="padding:3px 10px;font-size:11px;">
+              Manage
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="text-center text-muted py-5" style="font-size:13px;">
+            <i class="bi bi-bag-x" style="font-size:2rem;display:block;margin-bottom:8px;opacity:.4;"></i>
+            No orders found
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if orders.has_other_pages %}
+  <div class="p-3 d-flex justify-content-center">
+    <nav>
+      <ul class="pagination sv-pagination gap-1 mb-0">
+        {% if orders.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ orders.previous_page_number }}&status={{ current_status }}&search={{ request.GET.search }}">
+            <i class="bi bi-chevron-left"></i>
+          </a>
+        </li>
+        {% endif %}
+        {% for num in orders.paginator.page_range %}
+          {% if orders.number == num %}
+          <li class="page-item active"><a class="page-link" href="#">{{ num }}</a></li>
+          {% elif num > orders.number|add:'-3' and num < orders.number|add:'3' %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ num }}&status={{ current_status }}&search={{ request.GET.search }}">{{ num }}</a>
+          </li>
+          {% endif %}
+        {% endfor %}
+        {% if orders.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ orders.next_page_number }}&status={{ current_status }}&search={{ request.GET.search }}">
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

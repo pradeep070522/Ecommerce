@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{% if site_settings %}{{ site_settings.site_name }}{% else %}Shop With Me{% endif %} — Best Online Shopping{% endblock %}
+
+{% block content %}
+
+<!-- ── HERO SECTION ── -->
+{% if hero_banners %}
+<div class="hero-banner-slider" id="heroBannerSlider">
+  {% for banner in hero_banners %}
+  <div class="hero-banner-slide {% if forloop.first %}active{% endif %}"
+       style="background:{{ banner.background_color }};padding:60px 0;min-height:360px;">
+    <div class="container">
+      <div class="row align-items-center">
+        <div class="col-lg-6">
+          {% if banner.badge_text %}
+          <span class="hero-tag">{{ banner.badge_text }}</span>
+          {% endif %}
+          <h1 class="hero-title">{{ banner.title }}</h1>
+          {% if banner.subtitle %}<p class="hero-subtitle">{{ banner.subtitle }}</p>{% endif %}
+          {% if banner.button_text %}
+          <a href="{{ banner.button_url }}" class="btn py-3 px-5 fw-600"
+             style="background:{{ banner.button_color }};color:white;border-radius:4px;font-size:15px;">
+            {{ banner.button_text }} <i class="bi bi-arrow-right ms-2"></i>
+          </a>
+          {% endif %}
+        </div>
+        {% if banner.image %}
+        <div class="col-lg-6 text-center">
+          <img src="{{ banner.image.url }}" alt="{{ banner.title }}" class="hero-product-img" style="max-height:320px;">
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<!-- Default hero when no admin banners -->
+<div style="background:linear-gradient(120deg,var(--blue-dk) 0%,var(--blue) 60%,var(--purple) 130%);padding:60px 0;min-height:360px;display:flex;align-items:center;position:relative;overflow:hidden;">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-lg-7">
+        <span class="hero-tag"><i class="bi bi-lightning-fill me-1"></i>New Season Arrivals</span>
+        <h1 class="hero-title">Shop the Best <span class="accent">Deals</span><br>All in One Place</h1>
+        <p class="hero-subtitle">Quality products, unbeatable prices, lightning-fast delivery.</p>
+        <div class="d-flex gap-3 flex-wrap">
+          <a href="/products/" class="btn py-3 px-5 fw-600" style="background:linear-gradient(135deg,var(--orange),var(--orange-dk));color:white;border-radius:6px;font-size:15px;box-shadow:0 4px 14px rgba(255,107,53,.35);">
+            Shop Now <i class="bi bi-arrow-right ms-2"></i>
+          </a>
+          <a href="/products/?on_sale=1" class="btn py-3 px-4 fw-600" style="background:rgba(255,255,255,.15);color:white;border:1.5px solid rgba(255,255,255,.4);border-radius:4px;">
+            <i class="bi bi-lightning me-1"></i>View Offers
+          </a>
+        </div>
+        <div class="hero-stats">
+          <div><div class="hero-stat-value">50K+</div><div class="hero-stat-label">Happy Customers</div></div>
+          <div><div class="hero-stat-value">10K+</div><div class="hero-stat-label">Products</div></div>
+          <div><div class="hero-stat-value">4.9★</div><div class="hero-stat-label">Avg Rating</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── FEATURE STRIP ── -->
+<div style="background:white;border-bottom:1px solid var(--fk-border);padding:12px 0;">
+  <div class="container">
+    <div class="row g-0 text-center">
+      <div class="col-6 col-md-3">
+        <div class="d-flex align-items-center justify-content-center gap-2 py-1">
+          <i class="bi bi-truck" style="color:var(--fk-blue);font-size:1.2rem;"></i>
+          <div class="text-start">
+            <div style="font-size:12px;font-weight:600;">Free Delivery</div>
+            <div style="font-size:10px;color:var(--fk-text-muted);">Above ₹999</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="d-flex align-items-center justify-content-center gap-2 py-1">
+          <i class="bi bi-shield-check" style="color:var(--fk-green);font-size:1.2rem;"></i>
+          <div class="text-start">
+            <div style="font-size:12px;font-weight:600;">Secure Payment</div>
+            <div style="font-size:10px;color:var(--fk-text-muted);">100% Safe</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="d-flex align-items-center justify-content-center gap-2 py-1">
+          <i class="bi bi-arrow-counterclockwise" style="color:var(--fk-orange);font-size:1.2rem;"></i>
+          <div class="text-start">
+            <div style="font-size:12px;font-weight:600;">Easy Returns</div>
+            <div style="font-size:10px;color:var(--fk-text-muted);">7-Day Policy</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="d-flex align-items-center justify-content-center gap-2 py-1">
+          <i class="bi bi-headset" style="color:#9c27b0;font-size:1.2rem;"></i>
+          <div class="text-start">
+            <div style="font-size:12px;font-weight:600;">24/7 Support</div>
+            <div style="font-size:10px;color:var(--fk-text-muted);">Always Here</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── CATEGORY STRIP ── -->
+{% if categories %}
+<div class="cat-scroll-wrap">
+  <div class="container d-flex">
+    {% for cat in categories %}
+    <a href="/category/{{ cat.slug }}/" class="cat-scroll-item flex-shrink-0">
+      {% if cat.image %}
+      <img src="{{ cat.image.url }}" alt="{{ cat.name }}" class="cat-scroll-item-img"
+           style="width:56px;height:56px;border-radius:50%;object-fit:cover;margin-bottom:6px;border:1px solid var(--fk-border);">
+      {% else %}
+      <div class="cat-scroll-icon"><i class="bi bi-tag"></i></div>
+      {% endif %}
+      <div class="cat-scroll-name">{{ cat.name }}</div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+
+<!-- ── FEATURED PRODUCTS ── -->
+{% if featured_products %}
+<div class="container" style="padding-top:28px;">
+  <div class="fk-section-bar">
+    <div>
+      <div class="section-label">Handpicked</div>
+      <div class="section-title">Featured Products</div>
+    </div>
+    <a href="/products/?is_featured=True" class="sv-btn-outline-sm btn">View All <i class="bi bi-arrow-right ms-1"></i></a>
+  </div>
+  <div class="fk-section-products">
+    <div class="row g-3">
+      {% for product in featured_products %}
+      <div class="col-6 col-md-4 col-lg-3">
+        {% include "partials/product_card.html" with product=product %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── PROMO BANNERS ── -->
+<div class="container" style="padding-top:28px;">
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="promo-banner" style="background:linear-gradient(135deg,var(--blue-dk),var(--purple));">
+        <div class="promo-banner-icon">⚡</div>
+        <div>
+          <span class="badge mb-2" style="background:rgba(255,255,255,.2);color:white;">LIMITED TIME</span>
+          <h4 style="color:white;font-weight:700;margin-bottom:8px;">Up to 50% Off</h4>
+          <p style="color:rgba(255,255,255,.7);font-size:13px;margin-bottom:16px;">On select items this week</p>
+          <a href="/products/?on_sale=1" class="btn btn-sm fw-600" style="background:linear-gradient(135deg,var(--orange),var(--orange-dk));color:white;border-radius:6px;">Shop Sale</a>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="promo-banner" style="background:linear-gradient(135deg,var(--teal),var(--green));">
+        <div class="promo-banner-icon">🌟</div>
+        <div>
+          <span class="badge mb-2" style="background:rgba(255,255,255,.2);color:white;">NEW ARRIVALS</span>
+          <h4 style="color:white;font-weight:700;margin-bottom:8px;">Fresh Collection</h4>
+          <p style="color:rgba(255,255,255,.7);font-size:13px;margin-bottom:16px;">Latest products just arrived</p>
+          <a href="/products/?is_new_arrival=True" class="btn btn-sm fw-600" style="background:white;color:var(--teal);border-radius:6px;">Explore Now</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── NEW ARRIVALS ── -->
+{% if new_arrivals %}
+<div class="container" style="padding-top:28px;">
+  <div class="fk-section-bar">
+    <div>
+      <div class="section-label">Just In</div>
+      <div class="section-title">New Arrivals</div>
+    </div>
+    <a href="/products/?is_new_arrival=True" class="sv-btn-outline-sm btn">View All <i class="bi bi-arrow-right ms-1"></i></a>
+  </div>
+  <div class="fk-section-products">
+    <div class="row g-3">
+      {% for product in new_arrivals %}
+      <div class="col-6 col-md-4 col-lg-3">
+        {% include "partials/product_card.html" with product=product %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── BESTSELLERS ── -->
+{% if bestsellers %}
+<div style="background:linear-gradient(120deg,var(--blue-dk),var(--blue));margin-top:28px;padding:28px 0;">
+  <div class="container">
+    <div class="fk-section-bar" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.15);">
+      <div>
+        <div class="section-label" style="color:rgba(255,255,255,.6);">Top Sellers</div>
+        <div class="section-title" style="color:white;">Bestsellers</div>
+      </div>
+      <a href="/products/?is_bestseller=True" class="btn" style="color:white;border:1px solid rgba(255,255,255,.3);border-radius:4px;font-size:13px;padding:6px 14px;">
+        View All <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+    <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-top:none;border-radius:0 0 4px 4px;padding:16px;">
+      <div class="row g-3">
+        {% for product in bestsellers %}
+        <div class="col-6 col-md-4 col-lg-3">
+          {% include "partials/product_card.html" with product=product %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── NEWSLETTER ── -->
+<div style="background:var(--fk-bg);padding:32px 0;border-top:1px solid var(--fk-border);">
+  <div class="container text-center" style="max-width:480px;">
+    <div class="section-label">Stay Updated</div>
+    <div class="section-title mb-2">Get Exclusive Deals</div>
+    <p class="text-muted mb-4" style="font-size:13px;">Subscribe for latest offers, new arrivals and exclusive discounts.</p>
+    <form class="d-flex gap-2">
+      <input type="email" class="form-control" placeholder="Enter your email" style="border-radius:4px;">
+      <button class="btn fk-btn-blue flex-shrink-0 px-4">Subscribe</button>
+    </form>
+    <p class="text-muted mt-2" style="font-size:11px;"><i class="bi bi-shield-check me-1"></i>No spam. Unsubscribe anytime.</p>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+{% if hero_banners|length > 1 %}
+<script>
+// Auto-rotate hero banners
+let current = 0;
+const slides = document.querySelectorAll('.hero-banner-slide');
+if (slides.length > 1) {
+  setInterval(() => {
+    slides[current].classList.remove('active');
+    current = (current + 1) % slides.length;
+    slides[current].classList.add('active');
+  }, 4000);
+}
+</script>
+{% endif %}
+{% endblock %}

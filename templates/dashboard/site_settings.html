@@ -1,0 +1,141 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Site Settings{% endblock %}
+{% block page_title %}Site Settings{% endblock %}
+{% block breadcrumb %}Settings / Site Configuration{% endblock %}
+{% block content %}
+<form method="POST" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div class="row g-4">
+
+    <!-- Basic Info -->
+    <div class="col-lg-8">
+      <div class="dash-card mb-4">
+        <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-shop me-2"></i>Basic Information</div></div>
+        <div class="p-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-500" style="font-size:13px;">Shop Name</label>
+              <input type="text" name="site_name" class="form-control form-control-sm" value="{{ site.site_name }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-500" style="font-size:13px;">Tagline</label>
+              <input type="text" name="site_tagline" class="form-control form-control-sm" value="{{ site.site_tagline }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-500" style="font-size:13px;">Support Email</label>
+              <input type="email" name="support_email" class="form-control form-control-sm" value="{{ site.support_email }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-500" style="font-size:13px;">Support Phone</label>
+              <input type="text" name="support_phone" class="form-control form-control-sm" value="{{ site.support_phone }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-500" style="font-size:13px;">WhatsApp Number</label>
+              <input type="text" name="support_whatsapp" class="form-control form-control-sm" value="{{ site.support_whatsapp }}" placeholder="+919876543210">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-500" style="font-size:13px;">GSTIN</label>
+              <input type="text" name="gstin" class="form-control form-control-sm" value="{{ site.gstin }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-500" style="font-size:13px;">Address</label>
+              <textarea name="address" class="form-control form-control-sm" rows="2">{{ site.address }}</textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-500" style="font-size:13px;">Shop Logo</label>
+              {% if site.site_logo %}
+              <div class="mb-2"><img src="{{ site.site_logo.url }}" alt="Logo" style="max-height:60px;"></div>
+              {% endif %}
+              <input type="file" name="site_logo" class="form-control form-control-sm" accept="image/*">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Social Media -->
+      <div class="dash-card mb-4">
+        <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-share me-2"></i>Social Media Links</div></div>
+        <div class="p-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-500" style="font-size:13px;"><i class="bi bi-instagram me-1" style="color:#e1306c;"></i>Instagram</label>
+              <input type="url" name="instagram_url" class="form-control form-control-sm" value="{{ site.instagram_url }}" placeholder="https://instagram.com/yourshop">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-500" style="font-size:13px;"><i class="bi bi-facebook me-1" style="color:#1877f2;"></i>Facebook</label>
+              <input type="url" name="facebook_url" class="form-control form-control-sm" value="{{ site.facebook_url }}" placeholder="https://facebook.com/yourshop">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-500" style="font-size:13px;"><i class="bi bi-twitter-x me-1"></i>Twitter / X</label>
+              <input type="url" name="twitter_url" class="form-control form-control-sm" value="{{ site.twitter_url }}" placeholder="https://twitter.com/yourshop">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-500" style="font-size:13px;"><i class="bi bi-youtube me-1" style="color:#ff0000;"></i>YouTube</label>
+              <input type="url" name="youtube_url" class="form-control form-control-sm" value="{{ site.youtube_url }}" placeholder="https://youtube.com/yourshop">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEO -->
+      <div class="dash-card mb-4">
+        <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-search me-2"></i>SEO Settings</div></div>
+        <div class="p-4">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label fw-500" style="font-size:13px;">Meta Title</label>
+              <input type="text" name="meta_title" class="form-control form-control-sm" value="{{ site.meta_title }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-500" style="font-size:13px;">Meta Description</label>
+              <textarea name="meta_description" class="form-control form-control-sm" rows="3">{{ site.meta_description }}</textarea>
+              <div class="form-text" style="font-size:11px;">Max 160 characters recommended</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div class="dash-card mb-4">
+        <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-file-text me-2"></i>Footer & About</div></div>
+        <div class="p-4">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label fw-500" style="font-size:13px;">Footer Text</label>
+              <input type="text" name="footer_text" class="form-control form-control-sm" value="{{ site.footer_text }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-500" style="font-size:13px;">About Text (shown in footer)</label>
+              <textarea name="about_text" class="form-control form-control-sm" rows="3">{{ site.about_text }}</textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right panel -->
+    <div class="col-lg-4">
+      <!-- Maintenance -->
+      <div class="dash-card mb-4">
+        <div class="dash-card-header"><div class="dash-card-title"><i class="bi bi-tools me-2"></i>Maintenance</div></div>
+        <div class="p-4">
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="maintenance_mode" id="maint" {% if site.maintenance_mode %}checked{% endif %}>
+            <label class="form-check-label fw-500" for="maint" style="font-size:13px;">Enable Maintenance Mode</label>
+          </div>
+          <label class="form-label fw-500" style="font-size:13px;">Maintenance Message</label>
+          <textarea name="maintenance_msg" class="form-control form-control-sm" rows="3">{{ site.maintenance_msg }}</textarea>
+        </div>
+      </div>
+
+      <!-- Save button -->
+      <div class="dash-card p-4">
+        <button type="submit" class="btn fk-btn-blue w-100 py-3 fw-600">
+          <i class="bi bi-check-circle me-2"></i>Save All Settings
+        </button>
+        <div class="text-muted text-center mt-2" style="font-size:11px;">Last saved: {{ site.updated_at|date:"d M Y, H:i" }}</div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

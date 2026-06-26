@@ -1,0 +1,207 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{{ action }} Product{% endblock %}
+{% block page_title %}{{ action }} Product{% endblock %}
+{% block breadcrumb %}<a href="{% url 'dashboard:products' %}" class="text-muted text-decoration-none">Products</a> / {{ action }}{% endblock %}
+
+{% block content %}
+<form method="POST" enctype="multipart/form-data" id="productForm" novalidate>
+  {% csrf_token %}
+  <div class="row g-4">
+    <!-- Left -->
+    <div class="col-lg-8">
+      <div class="dash-card mb-3">
+        <div class="dash-card-header"><div class="dash-card-title">Product Information</div></div>
+        <div class="p-4">
+          <div class="mb-3">
+            <label class="form-label fw-500">Product Name *</label>
+            <input type="text" name="name" class="form-control" value="{{ fv.name }}" placeholder="Enter product name" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-500">Short Description *</label>
+            <input type="text" name="short_description" class="form-control" value="{{ fv.short_description }}" placeholder="One-line summary (shown on listing page)" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-500">Full Description *</label>
+            <textarea name="description" class="form-control" rows="6" placeholder="Detailed product description..." required>{{ fv.description }}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-card mb-3">
+        <div class="dash-card-header"><div class="dash-card-title">Pricing &amp; Stock</div></div>
+        <div class="p-4">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label fw-500">Selling Price (₹) *</label>
+              <div class="input-group">
+                <span class="input-group-text">₹</span>
+                <input type="number" name="price" class="form-control" value="{{ fv.price }}" step="0.01" min="0.01" required>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-500">Original Price (₹) *</label>
+              <div class="input-group">
+                <span class="input-group-text">₹</span>
+                <input type="number" name="compare_price" class="form-control" value="{{ fv.compare_price }}" step="0.01" min="0" placeholder="For strike-through" required>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-500">GST Rate (%) *</label>
+              <div class="input-group">
+                <input type="number" name="tax_rate" class="form-control" value="{{ fv.tax_rate }}" min="0" max="100" required>
+                <span class="input-group-text">%</span>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-500">Stock Quantity *</label>
+              <input type="number" name="stock" class="form-control" value="{{ fv.stock }}" min="0" required>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-card mb-3">
+        <div class="dash-card-header">
+          <div class="dash-card-title">Product Image {% if not product %}*{% endif %}</div>
+          {% if product %}
+          <a href="{% url 'dashboard:product_gallery' product.id %}" style="font-size:11px;color:var(--fk-blue);">
+            <i class="bi bi-images me-1"></i>Manage Photos &amp; Video
+          </a>
+          {% endif %}
+        </div>
+        <div class="p-4">
+          {% if product and product.main_image %}
+          <div class="mb-3">
+            <img src="{{ product.main_image.image.url }}" alt="Current image"
+                 style="max-height:120px;border:1px solid var(--fk-border);border-radius:4px;object-fit:contain;padding:8px;">
+            <div class="text-muted mt-1" style="font-size:11px;">Current image. Upload new to replace.</div>
+          </div>
+          {% endif %}
+          <input type="file" name="image" class="form-control" accept="image/*" {% if not product %}required{% endif %}>
+          <div class="form-text">JPG, PNG, WebP — max 5MB. Recommended: 800×800px square.{% if not product %} Required for new products.{% else %} This replaces the primary photo. Use "Manage Photos & Video" above to add more images or a video.{% endif %}</div>
+        </div>
+      </div>
+
+      <div class="dash-card">
+        <div class="dash-card-header"><div class="dash-card-title">Tags &amp; SEO</div></div>
+        <div class="p-4">
+          <label class="form-label fw-500">Tags *</label>
+          <input type="text" name="tags" class="form-control" value="{{ fv.tags }}" placeholder="nike, shoes, running (comma separated)" required>
+          <div class="form-text">Used for search. Separate with commas. At least one tag required.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right -->
+    <div class="col-lg-4">
+      <div class="dash-card mb-3">
+        <div class="dash-card-header"><div class="dash-card-title">Status &amp; Visibility</div></div>
+        <div class="p-4">
+          <div class="mb-3">
+            <label class="form-label fw-500">Publish Status *</label>
+            <select name="status" class="form-select" required>
+              <option value="" {% if not fv.status %}selected{% endif %} disabled>— Select Status —</option>
+              <option value="draft" {% if fv.status == 'draft' %}selected{% endif %}>Draft (Not visible)</option>
+              <option value="active" {% if fv.status == 'active' %}selected{% endif %}>Active (Visible)</option>
+              <option value="archived" {% if fv.status == 'archived' %}selected{% endif %}>Archived</option>
+            </select>
+          </div>
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="is_active" id="isActive" {% if fv.is_active %}checked{% endif %}>
+            <label class="form-check-label" for="isActive" style="font-size:13px;">Product Active</label>
+          </div>
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="is_featured" id="isFeatured" {% if fv.is_featured %}checked{% endif %}>
+            <label class="form-check-label" for="isFeatured" style="font-size:13px;">⭐ Featured Product</label>
+          </div>
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="is_new_arrival" id="isNew" {% if fv.is_new_arrival %}checked{% endif %}>
+            <label class="form-check-label" for="isNew" style="font-size:13px;">🆕 New Arrival</label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="is_bestseller" id="isBest" {% if fv.is_bestseller %}checked{% endif %}>
+            <label class="form-check-label" for="isBest" style="font-size:13px;">🔥 Bestseller</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-card mb-3">
+        <div class="dash-card-header">
+          <div class="dash-card-title">Organization</div>
+          <a href="{% url 'dashboard:categories' %}" target="_blank" style="font-size:11px;color:var(--fk-blue);">+ Manage</a>
+        </div>
+        <div class="p-4">
+          <div class="mb-3">
+            <label class="form-label fw-500">Category *</label>
+            <select name="category" class="form-select" required>
+              <option value="">— Select Category —</option>
+              {% for cat in categories %}
+              <option value="{{ cat.id }}" {% if fv.category == cat.id|stringformat:'s' %}selected{% endif %}>
+                {{ cat.name }}
+              </option>
+              {% endfor %}
+            </select>
+            {% if not categories %}
+            <div class="form-text text-danger">No categories yet — <a href="{% url 'dashboard:categories' %}">create one first</a>.</div>
+            {% endif %}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-500">Brand *</label>
+            <select name="brand" class="form-select" required>
+              <option value="">— Select Brand —</option>
+              {% for brand in brands %}
+              <option value="{{ brand.id }}" {% if fv.brand == brand.id|stringformat:'s' %}selected{% endif %}>
+                {{ brand.name }}
+              </option>
+              {% endfor %}
+            </select>
+            {% if not brands %}
+            <div class="form-text text-danger">No brands yet — <a href="{% url 'dashboard:categories' %}">create one first</a>.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      {% if product %}
+      <div class="dash-card mb-3 p-3">
+        <div style="font-size:12px;color:var(--fk-muted);">
+          <div><strong>SKU:</strong> {{ product.sku }}</div>
+          <div><strong>Views:</strong> {{ product.views_count }}</div>
+          <div><strong>Sales:</strong> {{ product.sales_count }}</div>
+          <div><strong>Created:</strong> {{ product.created_at|date:"d M Y" }}</div>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="d-grid gap-2">
+        <button type="submit" class="btn fk-btn-blue py-3 fw-600">
+          <i class="bi bi-check-circle me-2"></i>{{ action }} Product
+        </button>
+        <a href="{% url 'dashboard:products' %}" class="btn sv-btn-outline-sm py-2 text-center">
+          Cancel
+        </a>
+        {% if product %}
+        <form method="POST" action="{% url 'dashboard:product_delete' product.id %}" onsubmit="return confirm('Archive this product?')">
+          {% csrf_token %}
+          <button type="submit" class="btn w-100" style="background:#ffebee;color:#c62828;border:1px solid #ffcdd2;font-size:12px;padding:8px;">
+            <i class="bi bi-archive me-1"></i>Archive Product
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('productForm').addEventListener('submit', function(e) {
+  if (!this.checkValidity()) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  this.classList.add('was-validated');
+}, false);
+</script>
+{% endblock %}

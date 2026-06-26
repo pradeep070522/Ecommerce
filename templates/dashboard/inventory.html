@@ -1,0 +1,127 @@
+{% extends "dashboard/base.html" %}
+{% load humanize %}
+{% block title %}Inventory{% endblock %}
+{% block page_title %}Inventory Management{% endblock %}
+{% block breadcrumb %}Commerce / Inventory{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(239,68,68,0.1);color:#ef4444;"><i class="bi bi-x-octagon"></i></div>
+      <div class="stat-label">Out of Stock</div>
+      <div class="stat-value text-danger">{{ out_of_stock.count }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(245,158,11,0.1);color:#f59e0b;"><i class="bi bi-exclamation-triangle"></i></div>
+      <div class="stat-label">Low Stock (≤10)</div>
+      <div class="stat-value text-warning">{{ low_stock.count }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(16,185,129,0.1);color:#10b981;"><i class="bi bi-check-circle"></i></div>
+      <div class="stat-label">In Stock</div>
+      <div class="stat-value text-success">{{ in_stock.count }}</div>
+    </div>
+  </div>
+</div>
+
+{% if out_of_stock %}
+<div class="dash-card mb-4">
+  <div class="dash-card-header"><div class="dash-card-title" style="color:#ef4444;"><i class="bi bi-x-octagon me-2"></i>Out of Stock</div></div>
+  <div class="table-responsive">
+    <table class="dash-table">
+      <thead><tr><th>Product</th><th>SKU</th><th>Category</th><th>Price</th><th>Restock</th></tr></thead>
+      <tbody>
+        {% for p in out_of_stock %}
+        <tr>
+          <td class="fw-500">{{ p.name }}</td>
+          <td class="text-muted small">{{ p.sku }}</td>
+          <td class="text-muted small">{{ p.category.name|default:"—" }}</td>
+          <td class="fw-600">₹{{ p.price|floatformat:0 }}</td>
+          <td>
+            <form method="POST" action="{% url 'dashboard:inventory' %}" class="d-flex gap-1">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="update_stock">
+              <input type="hidden" name="product_id" value="{{ p.id }}">
+              <input type="number" name="stock" min="0" value="0" class="form-control form-control-sm" style="width:80px;" required>
+              <button type="submit" class="btn sv-btn-primary" style="padding:4px 10px;font-size:0.78rem;">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if low_stock %}
+<div class="dash-card mb-4">
+  <div class="dash-card-header"><div class="dash-card-title" style="color:#d97706;"><i class="bi bi-exclamation-triangle me-2"></i>Low Stock</div></div>
+  <div class="table-responsive">
+    <table class="dash-table">
+      <thead><tr><th>Product</th><th>SKU</th><th>Stock Left</th><th>Price</th><th>Update</th></tr></thead>
+      <tbody>
+        {% for p in low_stock %}
+        <tr>
+          <td class="fw-500">{{ p.name }}</td>
+          <td class="text-muted small">{{ p.sku }}</td>
+          <td><span class="fw-700 text-warning">{{ p.stock }}</span></td>
+          <td class="fw-600">₹{{ p.price|floatformat:0 }}</td>
+          <td>
+            <form method="POST" action="{% url 'dashboard:inventory' %}" class="d-flex gap-1">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="update_stock">
+              <input type="hidden" name="product_id" value="{{ p.id }}">
+              <input type="number" name="stock" min="0" value="{{ p.stock }}" class="form-control form-control-sm" style="width:80px;" required>
+              <button type="submit" class="btn sv-btn-outline-sm" style="padding:4px 10px;font-size:0.78rem;">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if in_stock %}
+<div class="dash-card">
+  <div class="dash-card-header"><div class="dash-card-title" style="color:#059669;"><i class="bi bi-check-circle me-2"></i>In Stock (showing 30)</div></div>
+  <div class="table-responsive">
+    <table class="dash-table">
+      <thead><tr><th>Product</th><th>SKU</th><th>Stock</th><th>Price</th><th>Update</th></tr></thead>
+      <tbody>
+        {% for p in in_stock %}
+        <tr>
+          <td class="fw-500">{{ p.name }}</td>
+          <td class="text-muted small">{{ p.sku }}</td>
+          <td><span class="fw-700 text-success">{{ p.stock }}</span></td>
+          <td class="fw-600">₹{{ p.price|floatformat:0 }}</td>
+          <td>
+            <form method="POST" action="{% url 'dashboard:inventory' %}" class="d-flex gap-1">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="update_stock">
+              <input type="hidden" name="product_id" value="{{ p.id }}">
+              <input type="number" name="stock" min="0" value="{{ p.stock }}" class="form-control form-control-sm" style="width:80px;" required>
+              <button type="submit" class="btn sv-btn-outline-sm" style="padding:4px 10px;font-size:0.78rem;">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if not out_of_stock and not low_stock and not in_stock %}
+<div class="dash-card p-5 text-center text-muted">
+  <i class="bi bi-boxes" style="font-size:2.5rem;opacity:.3;"></i>
+  <p class="mt-2 mb-0">No products in inventory yet.</p>
+</div>
+{% endif %}
+{% endblock %}

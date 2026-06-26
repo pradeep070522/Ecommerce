@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Pay for Order #{{ order.order_number }}{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="text-center" style="max-width:480px;margin:0 auto;">
+    <div class="sv-card p-5">
+      <div style="font-size:3rem;margin-bottom:16px;">💳</div>
+      <h2 style="font-family:var(--font-display);font-size:1.5rem;font-weight:800;margin-bottom:8px;">Complete Payment</h2>
+      <p class="text-muted mb-1">Order <strong>#{{ order.order_number }}</strong></p>
+      <div style="font-family:var(--font-display);font-size:2.2rem;font-weight:800;color:var(--sv-primary);margin:16px 0;">
+        ₹{{ order.total_amount }}
+      </div>
+
+      <div class="d-grid gap-3">
+        <button id="rzpButton" class="btn sv-btn-primary py-3" style="font-size:1rem;">
+          <i class="bi bi-lightning-fill me-2"></i>Pay Now with Razorpay
+        </button>
+        <a href="{% url 'orders:detail' order.order_number %}" class="btn sv-btn-outline-sm">Pay Later / Back to Order</a>
+      </div>
+
+      <p class="text-muted mt-3" style="font-size:0.78rem;">
+        <i class="bi bi-shield-check me-1 text-success"></i>Secured by Razorpay · SSL Encrypted
+      </p>
+    </div>
+  </div>
+</div>
+
+<form action="{% url 'payments:payment_success' %}" method="POST" id="rzpForm">
+  {% csrf_token %}
+  <input type="hidden" name="razorpay_order_id" id="rzp_order_id">
+  <input type="hidden" name="razorpay_payment_id" id="rzp_payment_id">
+  <input type="hidden" name="razorpay_signature" id="rzp_signature">
+</form>
+
+{% block extra_js %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+const options = {
+  key: "{{ razorpay_key }}",
+  amount: {{ amount }},
+  currency: "{{ currency }}",
+  name: "{{ name }}",
+  description: "{{ description }}",
+  order_id: "{{ razorpay_order_id }}",
+  prefill: {
+    name: "{{ prefill.name }}",
+    email: "{{ prefill.email }}",
+    contact: "{{ prefill.contact }}"
+  },
+  theme: { color: "#f97316" },
+  handler: function(response) {
+    document.getElementById('rzp_order_id').value   = response.razorpay_order_id;
+    document.getElementById('rzp_payment_id').value = response.razorpay_payment_id;
+    document.getElementById('rzp_signature').value  = response.razorpay_signature;
+    document.getElementById('rzpForm').submit();
+  },
+  modal: {
+    ondismiss: function() {
+      window.showToast && window.showToast('Payment cancelled', 'warning');
+    }
+  }
+};
+
+const rzp = new Razorpay(options);
+rzp.on('payment.failed', function(resp) {
+  window.location.href = "{% url 'payments:payment_failed' %}";
+});
+
+document.getElementById('rzpButton').addEventListener('click', () => rzp.open());
+
+// Auto-open on page load
+window.addEventListener('load', () => {
+  setTimeout(() => rzp.open(), 800);
+});
+</script>
+{% endblock %}
+{% endblock %}

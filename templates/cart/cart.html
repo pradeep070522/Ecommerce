@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Shopping Cart{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <h1 style="font-family:var(--font-display);font-size:1.8rem;font-weight:800;margin-bottom:8px;">Shopping Cart</h1>
+  <p class="text-muted mb-4">{{ cart.items_count }} item{{ cart.items_count|pluralize }} in your cart</p>
+
+  {% if items %}
+  <div class="row g-4">
+    <!-- Cart Items -->
+    <div class="col-lg-8">
+      {% for item in items %}
+      <div class="cart-item" data-cart-item="{{ item.id }}">
+        <div class="d-flex gap-3">
+          <!-- Image -->
+          <a href="{{ item.product.get_absolute_url }}">
+            {% if item.product.main_image %}
+            <img src="{{ item.product.main_image.image.url }}" alt="{{ item.product.name }}" class="cart-item-img">
+            {% else %}
+            <div class="cart-item-img d-flex align-items-center justify-content-center" style="background:var(--sv-surface-2);">
+              <i class="bi bi-image text-muted"></i>
+            </div>
+            {% endif %}
+          </a>
+          <!-- Info -->
+          <div class="flex-grow-1">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                {% if item.product.category %}
+                <div class="text-muted" style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;">{{ item.product.category.name }}</div>
+                {% endif %}
+                <a href="{{ item.product.get_absolute_url }}" class="fw-600 text-decoration-none" style="font-family:var(--font-display);">
+                  {{ item.product.name }}
+                </a>
+                {% if item.variant %}
+                <div class="text-muted small mt-1">
+                  {% for attr in item.variant.attributes.all %}{{ attr.value }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                </div>
+                {% endif %}
+              </div>
+              <button class="btn-close btn-close-sm" data-remove-item="{{ item.id }}" title="Remove"></button>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between mt-3 flex-wrap gap-2">
+              <!-- Qty Controls -->
+              <div class="qty-control">
+                <button class="qty-btn" data-action="decrease" type="button">−</button>
+                <input class="qty-input cart-qty-input" type="number" value="{{ item.quantity }}"
+                       min="1" max="99" data-item-id="{{ item.id }}">
+                <button class="qty-btn" data-action="increase" type="button">+</button>
+              </div>
+              <!-- Price -->
+              <div>
+                <span class="item-total fw-700" style="font-family:var(--font-display);font-size:1.05rem;">
+                  ₹{{ item.total_price|floatformat:0|intcomma }}
+                </span>
+                {% if item.quantity > 1 %}
+                <span class="text-muted small ms-1">(₹{{ item.unit_price|floatformat:0 }} each)</span>
+                {% endif %}
+              </div>
+            </div>
+
+            {% if not item.is_available %}
+            <div class="text-danger small mt-2">
+              <i class="bi bi-exclamation-triangle me-1"></i>
+              Only {{ item.variant.stock|default:item.product.stock }} available
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+
+      <!-- Coupon -->
+      <div class="sv-card p-4 mt-3">
+        <h6 class="fw-700 mb-3"><i class="bi bi-tag me-2"></i>Have a Coupon?</h6>
+        {% if cart.coupon %}
+        <div class="d-flex align-items-center justify-content-between p-3 rounded-xl mb-2" style="background:rgba(16,185,129,0.06);border:1.5px solid rgba(16,185,129,0.2);">
+          <div>
+            <span class="fw-700" style="color:#059669;">{{ cart.coupon.code }}</span>
+            <span class="text-muted small ms-2">applied — You save ₹{{ cart.discount_amount|floatformat:0 }}</span>
+          </div>
+          <form action="{% url 'cart:remove_coupon' %}" method="POST">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-link text-danger p-0">Remove</button>
+          </form>
+        </div>
+        {% else %}
+        <form action="{% url 'cart:apply_coupon' %}" method="POST" class="d-flex gap-2">
+          {% csrf_token %}
+          <input type="text" name="code" class="form-control" placeholder="Enter coupon code" style="text-transform:uppercase;">
+          <button type="submit" class="btn sv-btn-primary flex-shrink-0">Apply</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Order Summary -->
+    <div class="col-lg-4">
+      <div class="order-summary-box">
+        <h5 style="font-family:var(--font-display);font-weight:700;margin-bottom:20px;">Order Summary</h5>
+
+        <div class="summary-row">
+          <span class="text-muted">Subtotal ({{ cart.items_count }} items)</span>
+          <span class="fw-600" id="cartSubtotal">₹{{ cart.subtotal|floatformat:0|intcomma }}</span>
+        </div>
+        {% if cart.discount_amount > 0 %}
+        <div class="summary-row text-success">
+          <span><i class="bi bi-tag me-1"></i>Coupon Discount</span>
+          <span class="fw-600">−₹{{ cart.discount_amount|floatformat:0 }}</span>
+        </div>
+        {% endif %}
+        <div class="summary-row">
+          <span class="text-muted">Shipping</span>
+          <span class="fw-600">
+            {% if cart.shipping_cost == 0 %}
+            <span class="text-success">FREE</span>
+            {% else %}
+            ₹{{ cart.shipping_cost }}
+            {% endif %}
+          </span>
+        </div>
+        <div class="summary-row">
+          <span class="text-muted">GST (18%)</span>
+          <span class="fw-600">₹{{ cart.tax_amount|floatformat:0 }}</span>
+        </div>
+
+        <div class="summary-row total-row">
+          <span>Total</span>
+          <span id="cartTotal">₹{{ cart.total|floatformat:0|intcomma }}</span>
+        </div>
+
+        {% if cart.shipping_cost > 0 %}
+        <div class="text-center p-2 mt-2 rounded-xl" style="background:rgba(249,115,22,0.06);font-size:0.8rem;">
+          <i class="bi bi-truck text-accent me-1"></i>
+          Add ₹{{ 999|add:cart.subtotal|add:"-999"|floatformat:0 }} more for <strong>free shipping</strong>
+        </div>
+        {% endif %}
+
+        {% if user.is_authenticated %}
+        <a href="{% url 'orders:checkout' %}" class="btn sv-btn-primary w-100 py-3 mt-4">
+          <i class="bi bi-lock me-2"></i>Proceed to Checkout
+        </a>
+        {% else %}
+        <a href="{% url 'accounts:login' %}?next={% url 'orders:checkout' %}" class="btn sv-btn-primary w-100 py-3 mt-4">
+          <i class="bi bi-person me-2"></i>Login to Checkout
+        </a>
+        {% endif %}
+        <a href="{% url 'products:list' %}" class="btn sv-btn-outline-sm w-100 mt-2">
+          <i class="bi bi-arrow-left me-1"></i>Continue Shopping
+        </a>
+
+        <div class="text-center mt-3">
+          <small class="text-muted"><i class="bi bi-shield-lock me-1"></i>Secure checkout with 256-bit SSL</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% else %}
+  <div class="empty-state py-5 text-center">
+    <div style="font-size:5rem;margin-bottom:16px;">🛒</div>
+    <h3 style="font-family:var(--font-display);">Your cart is empty</h3>
+    <p class="text-muted mb-4">Looks like you haven't added anything yet. Let's change that!</p>
+    <a href="{% url 'products:list' %}" class="btn sv-btn-primary px-5 py-3">
+      <i class="bi bi-bag me-2"></i>Start Shopping
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
